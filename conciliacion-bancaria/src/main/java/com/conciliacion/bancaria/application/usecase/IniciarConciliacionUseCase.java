@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -72,5 +73,20 @@ public class IniciarConciliacionUseCase implements ConciliacionUseCase {
         Conciliacion guardada = conciliacionRepo.guardar(enRevision);
         eventLog.openReview(guardada.getId());
         return guardada;
+    }
+
+    @Override
+    @Transactional
+    public Conciliacion anular(Long idConciliacion, Long empresaId, Long idUsuario, String motivo) {
+        Conciliacion conciliacion = conciliacionRepo.buscarPorId(idConciliacion)
+                // La de otra empresa se trata como inexistente
+                .filter(c -> Objects.equals(c.getEmpresaId(), empresaId))
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "Conciliación no encontrada: " + idConciliacion));
+
+        EstadoConciliacion estadoAnterior = conciliacion.getEstado();
+        Conciliacion anulada = conciliacionRepo.guardar(conciliacion.anular(idUsuario, motivo));
+        eventLog.annulConciliacion(idConciliacion, idUsuario, estadoAnterior.name(), anulada.getMotivoAnulacion());
+        return anulada;
     }
 }

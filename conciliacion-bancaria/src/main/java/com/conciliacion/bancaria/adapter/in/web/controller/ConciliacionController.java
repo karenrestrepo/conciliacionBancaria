@@ -22,6 +22,7 @@ import java.util.List;
 public class ConciliacionController {
 
     private final ConciliacionUseCase conciliacionUseCase;
+    private final com.conciliacion.bancaria.adapter.out.persistence.repository.UsuarioJpaRepository usuarioRepo;
     private final CargaCsvUseCase cargaCsvUseCase;
     private final RevisionUseCase revisionUseCase;
     private final CierreUseCase cierreUseCase;
@@ -175,6 +176,20 @@ public class ConciliacionController {
                 toResponse(conciliacionUseCase.pasarARevision(id))));
     }
 
+    // ── Anular (en cualquier estado) y liberar el período ─────────────────────
+    @PostMapping("/{id}/anular")
+    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    public ResponseEntity<ApiResponse<ConciliacionResponse>> anular(
+            @PathVariable Long id,
+            @Valid @RequestBody com.conciliacion.bancaria.adapter.in.web.dto.AnularConciliacionRequest request,
+            @AuthenticationPrincipal String email) {
+        Long idUsuario = usuarioRepo.findByEmail(email).map(u -> u.getId())
+                .orElseThrow(() -> new com.conciliacion.bancaria.domain.exception.RecursoNoEncontradoException(
+                        "Usuario no encontrado"));
+        return ResponseEntity.ok(ApiResponse.ok("Conciliación anulada. El período quedó libre",
+                toResponse(conciliacionUseCase.anular(id, empresaIdActual(), idUsuario, request.getMotivo()))));
+    }
+
     // ── Listar partidas ───────────────────────────────────────────────────────
 
     @GetMapping("/{id}/partidas")
@@ -295,6 +310,8 @@ public class ConciliacionController {
                 .saldoExtracto(c.getSaldoExtracto())
                 .saldoAuxiliar(c.getSaldoAuxiliar())
                 .diferenciaSaldo(c.getDiferenciaSaldo())
+                .motivoAnulacion(c.getMotivoAnulacion())
+                .tsAnulacion(c.getTsAnulacion())
                 .auxiliarConjunto(c.getId() != null ? conciliacionRepo.esAuxiliarConjunto(c.getId()) : false)
                 .build();
     }

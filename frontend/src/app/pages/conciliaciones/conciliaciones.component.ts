@@ -34,6 +34,28 @@ import { Conciliacion } from '../../core/models';
         </button>
       </div>
 
+      <mat-card class="anular-panel" *ngIf="porAnular">
+        <h2>Anular la conciliación de {{ porAnular.periodo }} — {{ porAnular.nombreBanco }}</h2>
+        <p>
+          Quedará como historial de solo consulta y el período se liberará para crear otra.
+          No se puede deshacer.
+          <strong *ngIf="porAnular.estado === 'CERRADA'">Esta conciliación ya está cerrada.</strong>
+        </p>
+        <label for="motivo-anulacion">Motivo (obligatorio)</label>
+        <textarea id="motivo-anulacion" rows="2" maxlength="500" [value]="motivo"
+                  (input)="motivo = $any($event.target).value"></textarea>
+        <p class="anular-error" role="alert" *ngIf="errorAnulacion">{{ errorAnulacion }}</p>
+        <div class="anular-acciones">
+          <button mat-stroked-button type="button" (click)="cancelarAnulacion()" [disabled]="anulando">
+            Cancelar
+          </button>
+          <button mat-flat-button type="button" class="anular-btn" (click)="confirmarAnulacion()"
+                  [disabled]="anulando || !motivo.trim()">
+            {{ anulando ? 'Anulando...' : 'Anular conciliación' }}
+          </button>
+        </div>
+      </mat-card>
+
       <mat-card class="table-card">
         <div *ngIf="loading" class="loading-container">
           <mat-spinner diameter="36"></mat-spinner>
@@ -71,7 +93,8 @@ import { Conciliacion } from '../../core/models';
           <ng-container matColumnDef="estado">
             <th mat-header-cell *matHeaderCellDef>Estado</th>
             <td mat-cell *matCellDef="let row">
-              <span class="estado-chip" [ngClass]="getEstadoClass(row.estado)">
+              <span class="estado-chip" [ngClass]="getEstadoClass(row.estado)"
+                    [matTooltip]="row.motivoAnulacion ? 'Motivo: ' + row.motivoAnulacion : ''">
                 {{ getEstadoLabel(row.estado) }}
               </span>
             </td>
@@ -121,6 +144,12 @@ import { Conciliacion } from '../../core/models';
                       matTooltip="Cargar archivos"
                       *ngIf="row.estado === 'BORRADOR' && canCreate()">
                 <mat-icon>upload_file</mat-icon>
+              </button>
+              <button mat-icon-button type="button" aria-label="Anular conciliación"
+                      matTooltip="Anular y liberar el período"
+                      (click)="pedirAnulacion(row)"
+                      *ngIf="row.estado !== 'ANULADA' && canAnnul()">
+                <mat-icon>block</mat-icon>
               </button>
             </td>
           </ng-container>
@@ -225,6 +254,18 @@ import { Conciliacion } from '../../core/models';
     .estado-borrador { background: #fef3c7; color: #92400e; }
     .estado-revision { background: #ffedd5; color: #9a3412; }
     .estado-cerrada { background: #dcfce7; color: #166534; }
+    .estado-anulada { background: #fee2e2; color: #991b1b; }
+
+    .anular-panel { padding: 20px; margin-bottom: 20px; border-radius: 10px !important; }
+    .anular-panel h2 { font-size: 17px; margin: 0 0 8px; color: #1a2332; }
+    .anular-panel p, .anular-panel label { font-size: 14px; color: #4b5563; }
+    .anular-panel textarea {
+      width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px;
+      border: 1px solid #cbd5e1; border-radius: 8px; font: inherit;
+    }
+    .anular-error { color: #b91c1c !important; }
+    .anular-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+    .anular-btn:not([disabled]) { background: #b91c1c !important; color: #fff !important; }
 
     .diff-cero { color: #22c55e; font-weight: 600; }
     .diff-positivo { color: #f59e0b; font-weight: 600; }
@@ -240,15 +281,55 @@ export class ConciliacionesComponent implements OnInit {
   loading = true;
   columns = ['periodo', 'nombreBanco', 'estado', 'tsCreacion', 'saldoExtracto', 'saldoAuxiliar', 'diferencia', 'acciones'];
 
+  porAnular: Conciliacion | null = null;
+  motivo = '';
+  anulando = false;
+  errorAnulacion = '';
+
   constructor(private api: ApiService, public auth: AuthService) {}
 
   ngOnInit(): void {
+    this.cargar();
+  }
+
+  private cargar(): void {
     this.api.listarConciliaciones().subscribe({
       next: res => {
         this.conciliaciones = res.data;
         this.loading = false;
       },
       error: () => { this.loading = false; }
+    });
+  }
+
+  canAnnul(): boolean {
+    return this.auth.hasRole('CONTADOR', 'ADMIN');
+  }
+
+  pedirAnulacion(conciliacion: Conciliacion): void {
+    this.porAnular = conciliacion;
+    this.motivo = '';
+    this.errorAnulacion = '';
+  }
+
+  cancelarAnulacion(): void {
+    this.porAnular = null;
+  }
+
+  confirmarAnulacion(): void {
+    if (!this.porAnular || !this.motivo.trim() || this.anulando) return;
+    this.anulando = true;
+    this.errorAnulacion = '';
+    this.api.anularConciliacion(this.porAnular.id, this.motivo.trim()).subscribe({
+      next: () => {
+        this.anulando = false;
+        this.porAnular = null;
+        this.cargar();
+      },
+      error: err => {
+        this.anulando = false;
+        this.errorAnulacion = err.error?.message ?? 'No se pudo anular la conciliación';
+      }
     });
   }
 
@@ -260,7 +341,8 @@ export class ConciliacionesComponent implements OnInit {
     const map: Record<string, string> = {
       'BORRADOR': 'estado-borrador',
       'EN_REVISION': 'estado-revision',
-      'CERRADA': 'estado-cerrada'
+      'CERRADA': 'estado-cerrada',
+      'ANULADA': 'estado-anulada'
     };
     return map[estado] ?? '';
   }
@@ -269,7 +351,8 @@ export class ConciliacionesComponent implements OnInit {
     const map: Record<string, string> = {
       'BORRADOR': 'Borrador',
       'EN_REVISION': 'En Revisión',
-      'CERRADA': 'Cerrada'
+      'CERRADA': 'Cerrada',
+      'ANULADA': 'Anulada'
     };
     return map[estado] ?? estado;
   }

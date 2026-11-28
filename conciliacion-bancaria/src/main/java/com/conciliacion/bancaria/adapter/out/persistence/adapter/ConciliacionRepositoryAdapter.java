@@ -35,8 +35,9 @@ public class ConciliacionRepositoryAdapter implements ConciliacionRepositoryPort
     }
 
     @Override
-    public Optional<Conciliacion> buscarPorPeriodo(String periodo) {
-        return jpaRepository.findByPeriodo(periodo).map(this::enrich);
+    public Optional<Conciliacion> buscarActivaPorPeriodoYCuenta(String periodo, Long idCuenta) {
+        return jpaRepository.findFirstByPeriodoAndIdCuentaAndEstadoNot(periodo, idCuenta, EstadoConciliacion.ANULADA)
+                .map(this::enrich);
     }
 
     @Override
@@ -55,7 +56,8 @@ public class ConciliacionRepositoryAdapter implements ConciliacionRepositoryPort
 
     @Override
     public boolean existePorPeriodoYCuenta(String periodo, Long idCuenta) {
-        return jpaRepository.existsByPeriodoAndIdCuenta(periodo, idCuenta);
+        return jpaRepository.existsByPeriodoAndIdCuentaAndEstadoNot(
+                periodo, idCuenta, EstadoConciliacion.ANULADA);
     }
 
     @Override

@@ -24,6 +24,8 @@ public interface EventLogPort {
 
     void integrationError(Long idConciliacion, String error);
 
+    void annulConciliacion(Long idConciliacion, Long idUsuario, String estadoAnterior, String motivo);
+
     /**
      * Un contable que existía en una recarga anterior del auxiliar desapareció del
      * archivo nuevo y tenía una sugerencia activa — se revirtió (bancario a PENDIENTE)

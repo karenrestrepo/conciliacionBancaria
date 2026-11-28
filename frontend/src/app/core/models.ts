@@ -108,7 +108,7 @@ export interface Conciliacion {
   tipoCuenta: string | null;
   idBanco: number | null;
   nombreBanco: string | null;
-  estado: 'BORRADOR' | 'EN_REVISION' | 'CERRADA';
+  estado: 'BORRADOR' | 'EN_REVISION' | 'CERRADA' | 'ANULADA';
   idUsuarioCreador: number;
   idUsuarioAprobador: number | null;
   tsCreacion: string;
@@ -117,6 +117,8 @@ export interface Conciliacion {
   saldoAuxiliar: number | null;
   diferenciaSaldo: number | null;
   auxiliarConjunto: boolean | null;
+  motivoAnulacion?: string | null;
+  tsAnulacion?: string | null;
 }
 
 export interface Sugerencia {

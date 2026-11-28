@@ -24,6 +24,8 @@ import com.conciliacion.bancaria.domain.port.out.SugerenciaRepositoryPort;
 import com.conciliacion.bancaria.domain.port.out.PartidaRepositoryPort;
 import com.conciliacion.bancaria.application.usecase.event.MotorCompletoRequestedEvent;
 import com.conciliacion.bancaria.application.usecase.event.MotorIncrementalRequestedEvent;
+import com.conciliacion.bancaria.shared.EstadoConciliacion;
+import com.conciliacion.bancaria.shared.EstadoSugerencia;
 import com.conciliacion.bancaria.shared.EstadoMovimiento;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -108,6 +110,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     public String cargarExtractoBancario(Long idConciliacion,
                                          MultipartFile archivo,
                                          String nombreBanco) {
+        exigirModificable(idConciliacion);
         try {
             eventLog.csvUpload(idConciliacion, null, archivo.getOriginalFilename());
             byte[] contenido = archivo.getBytes();
@@ -129,6 +132,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     @Override
     @Transactional
     public String confirmarExtractoLeido(Long idConciliacion, List<Movimiento> bancarios) {
+        exigirModificable(idConciliacion);
         eventLog.csvUpload(idConciliacion, null, "extracto-leido-con-ia");
         return guardarBancariosYLanzarMotor(idConciliacion, bancarios);
     }
@@ -139,9 +143,11 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
         // Cuentas normales: el extracto reemplaza al anterior.
         boolean esAuxiliarConjunto = conciliacionRepo.esAuxiliarConjunto(idConciliacion);
         if (!esAuxiliarConjunto) {
-            movimientoRepo.eliminarBancariosNoConciliadosPorConciliacion(idConciliacion);
+            exigirExtractoReemplazable(idConciliacion);
+            // Primero lo que referencia a los movimientos, después los movimientos
             sugerenciaRepo.eliminarPendientesPorConciliacion(idConciliacion);
             partidaRepo.eliminarPendientesPorConciliacion(idConciliacion);
+            movimientoRepo.eliminarBancariosNoConciliadosPorConciliacion(idConciliacion);
         }
 
         // Agrupar gastos bancarios configurados antes de persistir
@@ -158,6 +164,44 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
         String jobId = jobRepo.crearJob(idConciliacion);
         eventPublisher.publishEvent(new MotorCompletoRequestedEvent(idConciliacion, jobId));
         return jobId;
+    }
+
+    /**
+     * Reemplazar el extracto borra lo pendiente y vuelve a guardar todo el archivo. Si ya hay
+     * cruces o decisiones, los movimientos resueltos quedarían duplicados, así que se rechaza.
+     */
+    private void exigirExtractoReemplazable(Long idConciliacion) {
+        boolean hayTrabajo =
+                movimientoRepo.buscarTodosBancariosPorConciliacion(idConciliacion).stream()
+                        .anyMatch(m -> m.getEstado() == EstadoMovimiento.CONCILIADO)
+                || sugerenciaRepo.buscarPorConciliacion(idConciliacion).stream()
+                        .anyMatch(s -> s.getEstado() != EstadoSugerencia.PENDIENTE_REVISION)
+                || partidaRepo.buscarPorConciliacion(idConciliacion).stream()
+                        .anyMatch(p -> !"PENDIENTE".equals(p.getEstado()));
+        if (hayTrabajo) {
+            throw new CsvValidationException("No se puede reemplazar el extracto porque ya hay cruces o "
+                    + "decisiones sobre sus movimientos. Si el archivo cargado no era el correcto, "
+                    + "anule la conciliación y cree una nueva");
+        }
+    }
+
+    private void exigirModificable(Long idConciliacion) {
+        conciliacionRepo.buscarPorId(idConciliacion).ifPresent(Conciliacion::exigirModificable);
+    }
+
+    /**
+     * Con ambos archivos cargados y analizados, la conciliación pasa sola a revisión. Se llama al
+     * terminar cualquiera de los dos motores, porque el orden de carga puede ser cualquiera.
+     */
+    private void pasarARevisionSiEstaCompleta(Long idConciliacion) {
+        conciliacionRepo.buscarPorId(idConciliacion)
+                .filter(c -> c.getEstado() == EstadoConciliacion.BORRADOR)
+                .filter(c -> !movimientoRepo.buscarTodosBancariosPorConciliacion(idConciliacion).isEmpty())
+                .filter(c -> !movimientoRepo.buscarTodosContablesPorConciliacion(idConciliacion).isEmpty())
+                .ifPresent(c -> {
+                    conciliacionRepo.guardar(c.pasarAEnRevision());
+                    eventLog.openReview(idConciliacion);
+                });
     }
 
     /**
@@ -208,6 +252,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     @Override
     @Transactional
     public ResumenCargaAuxiliar cargarLibroAuxiliar(Long idConciliacion, MultipartFile archivo) {
+        exigirModificable(idConciliacion);
         try {
             eventLog.csvUpload(idConciliacion, null, archivo.getOriginalFilename());
             if (!esArchivoCsv(archivo.getOriginalFilename())) {
@@ -231,6 +276,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     @Override
     @Transactional
     public ResumenCargaAuxiliar cargarAuxiliarLeido(Long idConciliacion, List<Movimiento> contables) {
+        exigirModificable(idConciliacion);
         eventLog.csvUpload(idConciliacion, null, "auxiliar-leido-con-ia");
         return procesarRecargaAuxiliar(idConciliacion, contables);
     }
@@ -504,6 +550,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     @Override
     @Transactional
     public String reprocesarMotor(Long idConciliacion) {
+        exigirModificable(idConciliacion);
         limpiarContablesDuplicados(idConciliacion);
         sugerenciaRepo.eliminarPendientesPorConciliacion(idConciliacion);
         partidaRepo.eliminarPendientesPorConciliacion(idConciliacion);
@@ -722,6 +769,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             if (bancariosLibres.isEmpty()) {
                 // Sin bancarios libres: los nuevos contables van directo a partidas
                 self.persistirSoloContablesIncremental(idConciliacion, nuevosContables);
+                pasarARevisionSiEstaCompleta(idConciliacion);
                 jobRepo.completar(jobId);
                 return;
             }
@@ -737,7 +785,8 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             long duracion = System.currentTimeMillis() - inicio;
             eventLog.engineCompleted(idConciliacion, duracion,
                     bancariosLibres.size() + nuevosContables.size());
-
+            // Antes de completar el job: la pantalla consulta el estado apenas lo ve terminado
+            pasarARevisionSiEstaCompleta(idConciliacion);
             jobRepo.completar(jobId);
         } catch (Exception e) {
             log.error("Error en motor incremental job={}: {}", jobId, e.getMessage());
@@ -775,22 +824,8 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             long duracion = System.currentTimeMillis() - inicio;
             eventLog.engineCompleted(idConciliacion, duracion,
                     bancarios.size() + contables.size());
-
+            pasarARevisionSiEstaCompleta(idConciliacion);
             jobRepo.completar(jobId);
-
-            // Si ambos archivos están cargados y la conciliación sigue en BORRADOR,
-            // avanzar automáticamente a EN_REVISION.
-            if (!bancarios.isEmpty() && !contables.isEmpty()) {
-                conciliacionRepo.buscarPorId(idConciliacion).ifPresent(c -> {
-                    try {
-                        conciliacionRepo.guardar(c.pasarAEnRevision());
-                        log.info("Conciliación {} avanzada a EN_REVISION automáticamente", idConciliacion);
-                    } catch (Exception ex) {
-                        log.debug("Conciliación {} ya no está en BORRADOR ({})", idConciliacion, ex.getMessage());
-                    }
-                });
-            }
-
         } catch (Exception e) {
             log.error("Error en motor de conciliación job={}: {}", jobId, e.getMessage());
             eventLog.integrationError(idConciliacion, e.getMessage());

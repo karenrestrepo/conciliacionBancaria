@@ -372,7 +372,7 @@ interface GrupoTarjetas {
                 <h2>Proceso iniciado correctamente</h2>
                 <p>La conciliación del período <strong>{{ conciliacion?.periodo }}</strong>
                    ha sido creada y los archivos han sido cargados.</p>
-                <p>Puede revisar las sugerencias generadas por el motor de conciliación.</p>
+                <p>La conciliación ya está en revisión. Puede ver las sugerencias y los pendientes.</p>
                 <div class="complete-actions">
                   <button mat-flat-button class="primary-btn"
                           [routerLink]="['/sugerencias', conciliacion?.id]">

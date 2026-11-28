@@ -58,6 +58,7 @@ public class LecturaIaUseCaseImpl implements LecturaIaUseCase {
     @Override
     public ResultadoLectura procesar(Long idConciliacion, byte[] contenido) {
         Conciliacion conciliacion = buscar(idConciliacion);
+        conciliacion.exigirModificable();
         String periodo = conciliacion.getPeriodo();
         ArchivoLeido archivo = lectorArchivo.leer(contenido);
 

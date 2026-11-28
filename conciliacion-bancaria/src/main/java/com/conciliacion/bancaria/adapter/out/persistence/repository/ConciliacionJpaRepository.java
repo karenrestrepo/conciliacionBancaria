@@ -11,11 +11,12 @@ import java.util.Optional;
 
 public interface ConciliacionJpaRepository extends JpaRepository<ConciliacionEntity, Long> {
 
-    Optional<ConciliacionEntity> findByPeriodo(String periodo);
+    Optional<ConciliacionEntity> findFirstByPeriodoAndIdCuentaAndEstadoNot(
+            String periodo, Long idCuenta, EstadoConciliacion estado);
 
     List<ConciliacionEntity> findByIdUsuarioCreador(Long idUsuario);
 
-    boolean existsByPeriodoAndIdCuenta(String periodo, Long idCuenta);
+    boolean existsByPeriodoAndIdCuentaAndEstadoNot(String periodo, Long idCuenta, EstadoConciliacion estado);
 
     List<ConciliacionEntity> findByEmpresaIdOrderByTsCreacionDesc(Long empresaId);
 

@@ -27,4 +27,6 @@ public class ConciliacionResponse {
     private BigDecimal saldoAuxiliar;
     private BigDecimal diferenciaSaldo;
     private Boolean auxiliarConjunto;
+    private String motivoAnulacion;
+    private LocalDateTime tsAnulacion;
 }

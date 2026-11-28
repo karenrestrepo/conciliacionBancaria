@@ -15,4 +15,7 @@ public interface ConciliacionUseCase {
     List<Conciliacion> listarPorEmpresa(Long empresaId);
 
     Conciliacion pasarARevision(Long idConciliacion);
+
+    /** Anula una conciliación en cualquier estado y libera su período. */
+    Conciliacion anular(Long idConciliacion, Long empresaId, Long idUsuario, String motivo);
 }

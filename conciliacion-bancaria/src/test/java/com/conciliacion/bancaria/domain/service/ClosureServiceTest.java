@@ -52,7 +52,7 @@ class ClosureServiceTest {
 
     private Conciliacion enEstado(EstadoConciliacion estado) {
         return Conciliacion.builder()
-                .id(1L).periodo("2024-01").estado(estado).idUsuarioCreador(1L).build();
+                .id(1L).periodo("2024-01").idCuenta(1L).estado(estado).idUsuarioCreador(1L).build();
     }
 
     private PartidaConciliatoria partidaPendiente() {
@@ -130,7 +130,8 @@ class ClosureServiceTest {
     @DisplayName("arrastrarPartida a periodo abierto funciona correctamente")
     void arrastrarPeriodoAbierto() {
         when(partidaRepo.buscarPorId(1L)).thenReturn(Optional.of(partidaPendiente()));
-        when(conciliacionRepo.buscarPorPeriodo("2024-02"))
+        when(conciliacionRepo.buscarPorId(1L)).thenReturn(Optional.of(enEstado(EstadoConciliacion.EN_REVISION)));
+        when(conciliacionRepo.buscarActivaPorPeriodoYCuenta("2024-02", 1L))
                 .thenReturn(Optional.of(enEstado(EstadoConciliacion.BORRADOR)));
         when(partidaRepo.actualizar(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -144,7 +145,8 @@ class ClosureServiceTest {
     @DisplayName("arrastrarPartida lanza excepcion si periodo destino esta cerrado")
     void arrastrarPeriodoCerrado() {
         when(partidaRepo.buscarPorId(1L)).thenReturn(Optional.of(partidaPendiente()));
-        when(conciliacionRepo.buscarPorPeriodo("2024-02"))
+        when(conciliacionRepo.buscarPorId(1L)).thenReturn(Optional.of(enEstado(EstadoConciliacion.EN_REVISION)));
+        when(conciliacionRepo.buscarActivaPorPeriodoYCuenta("2024-02", 1L))
                 .thenReturn(Optional.of(enEstado(EstadoConciliacion.CERRADA)));
 
         assertThatThrownBy(() -> closureService.arrastrarPartida(1L, "2024-02", 1L))
@@ -155,7 +157,8 @@ class ClosureServiceTest {
     @DisplayName("arrastrarPartida a periodo inexistente tambien funciona")
     void arrastrarPeriodoInexistente() {
         when(partidaRepo.buscarPorId(1L)).thenReturn(Optional.of(partidaPendiente()));
-        when(conciliacionRepo.buscarPorPeriodo("2025-01")).thenReturn(Optional.empty());
+        when(conciliacionRepo.buscarPorId(1L)).thenReturn(Optional.of(enEstado(EstadoConciliacion.EN_REVISION)));
+        when(conciliacionRepo.buscarActivaPorPeriodoYCuenta("2025-01", 1L)).thenReturn(Optional.empty());
         when(partidaRepo.actualizar(any())).thenAnswer(i -> i.getArgument(0));
 
         PartidaConciliatoria resultado = closureService.arrastrarPartida(1L, "2025-01", 1L);

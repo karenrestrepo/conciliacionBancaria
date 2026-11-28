@@ -148,6 +148,11 @@ export class ApiService {
       `${this.API}/conciliaciones/${id}/cerrar`, {}, { headers: this.headers() });
   }
 
+  anularConciliacion(id: number, motivo: string): Observable<ApiResponse<Conciliacion>> {
+    return this.http.post<ApiResponse<Conciliacion>>(
+      `${this.API}/conciliaciones/${id}/anular`, { motivo }, { headers: this.headers() });
+  }
+
   listarPartidas(id: number): Observable<ApiResponse<any[]>> {
     return this.http.get<ApiResponse<any[]>>(
       `${this.API}/conciliaciones/${id}/partidas`, { headers: this.headers() });

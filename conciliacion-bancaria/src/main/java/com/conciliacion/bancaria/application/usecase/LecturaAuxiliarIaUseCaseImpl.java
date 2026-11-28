@@ -58,6 +58,7 @@ public class LecturaAuxiliarIaUseCaseImpl implements LecturaAuxiliarIaUseCase {
     @Override
     public ResultadoAuxiliar procesar(Long idConciliacion, byte[] contenido) {
         Conciliacion conciliacion = buscar(idConciliacion);
+        conciliacion.exigirModificable();
         ArchivoLeido archivo = lectorArchivo.leer(contenido);
 
         Intento intento;

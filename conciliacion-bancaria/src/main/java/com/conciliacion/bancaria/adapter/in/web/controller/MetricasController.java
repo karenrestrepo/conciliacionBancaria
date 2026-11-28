@@ -30,7 +30,8 @@ public class MetricasController {
     public ResponseEntity<ApiResponse<MetricasResumenResponse>> resumen() {
 
         Long empresaId = empresaIdActual();
-        long totalConciliaciones = conciliacionRepo.countByEmpresaId(empresaId);
+        long totalConciliaciones = conciliacionRepo.countByEmpresaId(empresaId)
+                - conciliacionRepo.countByEmpresaIdAndEstado(empresaId, EstadoConciliacion.ANULADA);
         long enBorrador = conciliacionRepo.countByEmpresaIdAndEstado(empresaId, EstadoConciliacion.BORRADOR);
         long enRevision = conciliacionRepo.countByEmpresaIdAndEstado(empresaId, EstadoConciliacion.EN_REVISION);
         long cerradas = conciliacionRepo.countByEmpresaIdAndEstado(empresaId, EstadoConciliacion.CERRADA);
@@ -42,6 +43,7 @@ public class MetricasController {
         long pendientes = sugerenciaRepo.countByEmpresaIdAndEstado(empresaId, EstadoSugerencia.PENDIENTE_REVISION);
 
         BigDecimal diferenciaPromedio = conciliacionRepo.findByEmpresaIdOrderByTsCreacionDesc(empresaId).stream()
+                .filter(c -> c.getEstado() == EstadoConciliacion.CERRADA)
                 .filter(c -> c.getDiferenciaSaldo() != null)
                 .map(c -> c.getDiferenciaSaldo().abs())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

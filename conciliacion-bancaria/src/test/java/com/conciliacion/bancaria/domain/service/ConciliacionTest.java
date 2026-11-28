@@ -127,4 +127,52 @@ class ConciliacionTest {
                     .isEqualByComparingTo(BigDecimal.ZERO);
         }
     }
+
+    @Nested
+    @DisplayName("Anulación")
+    class Anulacion {
+
+        @org.junit.jupiter.params.ParameterizedTest
+        @org.junit.jupiter.params.provider.EnumSource(value = EstadoConciliacion.class,
+                names = {"BORRADOR", "EN_REVISION", "CERRADA"})
+        @DisplayName("se puede anular en cualquier estado, guardando motivo, usuario y fecha")
+        void seAnulaDesdeCualquierEstado(EstadoConciliacion estado) {
+            var resultado = conciliacionEnEstado(estado).anular(7L, "  Extracto de otro banco  ");
+
+            assertThat(resultado.getEstado()).isEqualTo(EstadoConciliacion.ANULADA);
+            assertThat(resultado.getMotivoAnulacion()).isEqualTo("Extracto de otro banco");
+            assertThat(resultado.getIdUsuarioAnulador()).isEqualTo(7L);
+            assertThat(resultado.getTsAnulacion()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("no se anula dos veces")
+        void noSeAnulaDosVeces() {
+            var anulada = conciliacionEnEstado(EstadoConciliacion.ANULADA);
+
+            assertThatThrownBy(() -> anulada.anular(1L, "otra vez"))
+                    .isInstanceOf(InvalidStateTransitionException.class);
+        }
+
+        @Test
+        @DisplayName("exige un motivo")
+        void exigeMotivo() {
+            var borrador = conciliacionEnEstado(EstadoConciliacion.BORRADOR);
+
+            assertThatThrownBy(() -> borrador.anular(1L, "   "))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("solo borrador y en revisión admiten cambios")
+        void admiteCambios() {
+            conciliacionEnEstado(EstadoConciliacion.BORRADOR).exigirModificable();
+            conciliacionEnEstado(EstadoConciliacion.EN_REVISION).exigirModificable();
+
+            assertThatThrownBy(conciliacionEnEstado(EstadoConciliacion.CERRADA)::exigirModificable)
+                    .hasMessageContaining("cerrada");
+            assertThatThrownBy(conciliacionEnEstado(EstadoConciliacion.ANULADA)::exigirModificable)
+                    .hasMessageContaining("anulada");
+        }
+    }
 }

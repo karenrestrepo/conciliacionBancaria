@@ -39,6 +39,9 @@ public class ConciliacionMapper {
                 .saldoExtracto(e.getSaldoExtracto())
                 .saldoAuxiliar(e.getSaldoAuxiliar())
                 .diferenciaSaldo(e.getDiferenciaSaldo())
+                .motivoAnulacion(e.getMotivoAnulacion())
+                .idUsuarioAnulador(e.getIdUsuarioAnulador())
+                .tsAnulacion(e.getTsAnulacion())
                 .build();
     }
 
@@ -56,6 +59,9 @@ public class ConciliacionMapper {
                 .saldoExtracto(c.getSaldoExtracto())
                 .saldoAuxiliar(c.getSaldoAuxiliar())
                 .diferenciaSaldo(c.getDiferenciaSaldo())
+                .motivoAnulacion(c.getMotivoAnulacion())
+                .idUsuarioAnulador(c.getIdUsuarioAnulador())
+                .tsAnulacion(c.getTsAnulacion())
                 .build();
     }
 }

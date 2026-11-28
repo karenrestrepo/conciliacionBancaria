@@ -28,7 +28,7 @@ public interface MovimientoBancarioJpaRepository
 
     List<MovimientoBancarioEntity> findByIdIn(List<Long> ids);
 
-    @Query("SELECT COUNT(m) FROM MovimientoBancarioEntity m JOIN ConciliacionEntity c ON c.id = m.idConciliacion WHERE c.empresaId = :empresaId")
+    @Query("SELECT COUNT(m) FROM MovimientoBancarioEntity m JOIN ConciliacionEntity c ON c.id = m.idConciliacion WHERE c.empresaId = :empresaId AND c.estado <> com.conciliacion.bancaria.shared.EstadoConciliacion.ANULADA")
     long countByEmpresaId(@Param("empresaId") Long empresaId);
 
     @Query("SELECT m FROM MovimientoBancarioEntity m WHERE m.idConciliacion = :idConciliacion AND m.estadoConciliacion = 'AGRUPADO' ORDER BY m.descripcion, m.fecha")

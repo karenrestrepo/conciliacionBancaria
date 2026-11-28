@@ -37,18 +37,15 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
             <span [ngClass]="getEstadoClass(conciliacion.estado)">
               {{ getEstadoLabel(conciliacion.estado) }}
             </span>
+            <span *ngIf="conciliacion.estado === 'ANULADA'">
+              (solo consulta). Motivo: {{ conciliacion.motivoAnulacion }}
+            </span>
           </p>
         </div>
         <div class="header-actions">
           <button mat-stroked-button routerLink="/conciliaciones" class="back-btn">
             <mat-icon>arrow_back</mat-icon>
             Volver
-          </button>
-          <button mat-flat-button class="revision-btn"
-                  *ngIf="conciliacion?.estado === 'BORRADOR' && canReview()"
-                  (click)="pasarARevision()">
-            <mat-icon>rate_review</mat-icon>
-            Pasar a Revisión
           </button>
           <button mat-stroked-button class="partidas-btn"
                   *ngIf="conciliacion?.estado === 'EN_REVISION'"
@@ -390,10 +387,6 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
 
     .back-btn { color: #6b7a8d; border-color: #d1d5db !important; border-radius: 8px !important; }
 
-    .revision-btn {
-      background: #1a2332 !important; color: #fff !important;
-      border-radius: 8px !important; height: 42px; gap: 6px;
-    }
     .partidas-btn {
       border-color: #1a2332 !important; color: #1a2332 !important;
       border-radius: 8px !important; height: 42px; gap: 6px;
@@ -502,6 +495,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
 
     .estado-borrador { color: #92400e; font-weight: 500; }
     .estado-revision { color: #9a3412; font-weight: 500; }
+    .estado-anulada { background: #fee2e2; color: #991b1b; }
     .estado-cerrada { color: #166534; font-weight: 500; }
 
     /* Cruces manuales */
@@ -827,16 +821,11 @@ export class SugerenciasComponent implements OnInit {
     }
   }
 
-  pasarARevision(): void {
-    this.api.pasarARevision(this.idConciliacion).subscribe({
-      next: res => {
-        this.conciliacion = res.data;
-        this.snackBar.open('Conciliación pasada a revisión', 'Cerrar', { duration: 3000, panelClass: 'snack-success' });
-      }
-    });
+  /** Una conciliación cerrada o anulada es de solo consulta. */
+  canReview(): boolean {
+    const estado = this.conciliacion?.estado;
+    return estado !== 'CERRADA' && estado !== 'ANULADA' && this.auth.hasRole('CONTADOR', 'ADMIN');
   }
-
-  canReview(): boolean { return this.auth.hasRole('CONTADOR', 'ADMIN'); }
   canClose(): boolean { return this.auth.hasRole('CONTADOR'); }
 
   cerrar(): void {
@@ -952,14 +941,15 @@ export class SugerenciasComponent implements OnInit {
 
   getEstadoClass(estado: string): string {
     const map: Record<string, string> = {
-      'BORRADOR': 'estado-borrador', 'EN_REVISION': 'estado-revision', 'CERRADA': 'estado-cerrada'
+      'BORRADOR': 'estado-borrador', 'EN_REVISION': 'estado-revision', 'CERRADA': 'estado-cerrada',
+      'ANULADA': 'estado-anulada'
     };
     return map[estado] ?? '';
   }
 
   getEstadoLabel(estado: string): string {
     const map: Record<string, string> = {
-      'BORRADOR': 'Borrador', 'EN_REVISION': 'En Revisión', 'CERRADA': 'Cerrada'
+      'BORRADOR': 'Borrador', 'EN_REVISION': 'En Revisión', 'CERRADA': 'Cerrada', 'ANULADA': 'Anulada'
     };
     return map[estado] ?? estado;
   }

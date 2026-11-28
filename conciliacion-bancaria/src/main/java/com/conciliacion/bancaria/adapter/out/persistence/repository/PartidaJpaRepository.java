@@ -58,6 +58,7 @@ public interface PartidaJpaRepository extends JpaRepository<PartidaEntity, Long>
             JOIN ConciliacionEntity c ON c.id = p.idConciliacion
             WHERE c.idCuenta = :idCuenta
               AND c.id <> :idConciliacionActual
+              AND c.estado <> com.conciliacion.bancaria.shared.EstadoConciliacion.ANULADA
               AND p.estado = 'ARRASTRADA'
               AND p.periodoArrastre = (
                   SELECT ca.periodo FROM ConciliacionEntity ca WHERE ca.id = :idConciliacionActual

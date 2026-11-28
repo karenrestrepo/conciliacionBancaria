@@ -79,8 +79,9 @@ public class ClosureService {
                         "Partida no encontrada: " + idPartida));
 
         // Verificar estado del período destino
-        EstadoConciliacion estadoDestino = conciliacionRepo
-                .buscarPorPeriodo(periodoDestino)
+        EstadoConciliacion estadoDestino = conciliacionRepo.buscarPorId(partida.getIdConciliacion())
+                .flatMap(origen -> conciliacionRepo
+                        .buscarActivaPorPeriodoYCuenta(periodoDestino, origen.getIdCuenta()))
                 .map(Conciliacion::getEstado)
                 .orElse(null); // null = período no existe aún (sub-caso 3)
 
