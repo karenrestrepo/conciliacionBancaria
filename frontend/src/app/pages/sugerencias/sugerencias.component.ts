@@ -824,9 +824,9 @@ export class SugerenciasComponent implements OnInit {
   /** Una conciliación cerrada o anulada es de solo consulta. */
   canReview(): boolean {
     const estado = this.conciliacion?.estado;
-    return estado !== 'CERRADA' && estado !== 'ANULADA' && this.auth.hasRole('CONTADOR', 'ADMIN');
+    return estado !== 'CERRADA' && estado !== 'ANULADA' && this.auth.hasPermiso('APROBAR_CONCILIACION');
   }
-  canClose(): boolean { return this.auth.hasRole('CONTADOR'); }
+  canClose(): boolean { return this.auth.hasPermiso('CERRAR_CONCILIACION'); }
 
   cerrar(): void {
     this.api.cerrarConciliacion(this.idConciliacion).subscribe({

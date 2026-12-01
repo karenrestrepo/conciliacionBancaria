@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -65,7 +65,7 @@ import { AuthService } from '../core/auth.service';
             <span matListItemTitle>Bancos</span>
           </a>
           <a mat-list-item routerLink="/configuracion-extracto" routerLinkActive="active-link"
-             *ngIf="canManageBancos()">
+             *ngIf="canManageExtractos()">
             <mat-icon matListItemIcon>settings</mat-icon>
             <span matListItemTitle>Config. Extractos</span>
           </a>
@@ -224,23 +224,38 @@ import { AuthService } from '../core/auth.service';
     mat-divider { border-color: rgba(255,255,255,0.08) !important; }
   `]
 })
-export class ShellComponent {
+export class ShellComponent implements OnInit, OnDestroy {
+  private temporizador?: ReturnType<typeof setInterval>;
+
   constructor(public auth: AuthService, private router: Router) {}
+
+  ngOnInit(): void {
+    this.auth.refrescarPermisos();
+    this.temporizador = setInterval(() => this.auth.refrescarPermisos(), 30000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.temporizador) clearInterval(this.temporizador);
+  }
 
   getInitial(): string {
     return (this.auth.getEmail() ?? 'U')[0].toUpperCase();
   }
 
   canUseAssistant(): boolean {
-    return this.auth.hasRole('AUXILIAR', 'CONTADOR', 'FINANZAS', 'ADMIN');
+    return this.auth.hasPermiso('VER_CONCILIACIONES');
   }
 
   canCreate(): boolean {
-    return this.auth.hasRole('CONTADOR', 'AUXILIAR', 'ADMIN');
+    return this.auth.hasPermiso('CREAR_CONCILIACION');
   }
 
   canManageBancos(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasPermiso('GESTIONAR_BANCOS');
+  }
+
+  canManageExtractos(): boolean {
+    return this.auth.hasPermiso('GESTIONAR_EXTRACTOS');
   }
 
   logout(): void {

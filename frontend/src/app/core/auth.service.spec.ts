@@ -39,6 +39,28 @@ describe('AuthService', () => {
     });
   });
 
+  describe('hasPermiso() y refrescarPermisos()', () => {
+    it('usa los permisos guardados y el ADMIN tiene todos', () => {
+      localStorage.setItem('rol', 'AUXILIAR');
+      localStorage.setItem('permisos', JSON.stringify(['VER_CONCILIACIONES']));
+      expect(service.hasPermiso('VER_CONCILIACIONES')).toBeTrue();
+      expect(service.hasPermiso('CERRAR_CONCILIACION')).toBeFalse();
+      localStorage.setItem('rol', 'ADMIN');
+      expect(service.hasPermiso('CERRAR_CONCILIACION')).toBeTrue();
+    });
+
+    it('refrescarPermisos reemplaza lo guardado por lo que hoy tiene el usuario', () => {
+      localStorage.setItem('token', 'tok');
+      localStorage.setItem('rol', 'AUXILIAR');
+      localStorage.setItem('permisos', JSON.stringify(['VER_CONCILIACIONES']));
+      service.refrescarPermisos();
+      const req = httpMock.expectOne('http://localhost:8080/api/v1/sesion/permisos');
+      expect(req.request.headers.get('Authorization')).toBe('Bearer tok');
+      req.flush({ success: true, data: { rol: 'AUXILIAR', permisos: ['VER_CONCILIACIONES', 'APROBAR_CONCILIACION'] } });
+      expect(service.hasPermiso('APROBAR_CONCILIACION')).toBeTrue();
+    });
+  });
+
   describe('hasRole()', () => {
     it('retorna true cuando el rol coincide', () => {
       localStorage.setItem('rol', 'CONTADOR');

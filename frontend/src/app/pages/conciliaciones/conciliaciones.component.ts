@@ -121,7 +121,7 @@ import { Conciliacion } from '../../core/models';
               <button mat-icon-button
                       [routerLink]="['/nueva-conciliacion', row.id]"
                       matTooltip="Cargar archivos"
-                      *ngIf="row.estado === 'BORRADOR' && canCreate()">
+                      *ngIf="row.estado === 'BORRADOR' && canUpload()">
                 <mat-icon>upload_file</mat-icon>
               </button>
               <button mat-icon-button type="button" aria-label="Anular conciliación"
@@ -308,8 +308,12 @@ export class ConciliacionesComponent implements OnInit {
     });
   }
 
+  canUpload(): boolean {
+    return this.auth.hasPermiso('CARGAR_ARCHIVOS');
+  }
+
   canAnnul(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasPermiso('APROBAR_CONCILIACION');
   }
 
   pedirAnulacion(conciliacion: Conciliacion): void {
@@ -347,7 +351,7 @@ export class ConciliacionesComponent implements OnInit {
   }
 
   canCreate(): boolean {
-    return this.auth.hasRole('CONTADOR', 'AUXILIAR', 'ADMIN');
+    return this.auth.hasPermiso('CREAR_CONCILIACION');
   }
 
   getEstadoClass(estado: string): string {

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -8,13 +8,9 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { AdjuntoAgente, CodigoTelegram, Conciliacion, EstadoTelegram, PropuestaAgente, ResultadoArchivoChat, SolicitudAgente } from '../../core/models';
+import { AsistenteEstadoService, MensajeChat } from './asistente-estado.service';
 
-interface Mensaje {
-  rol: 'usuario' | 'asistente';
-  texto: string;
-  error?: boolean;
-  adjuntos?: AdjuntoAgente[];
-}
+type Mensaje = MensajeChat;
 
 @Component({
   selector: 'app-asistente',
@@ -84,7 +80,7 @@ interface Mensaje {
         </div>
       </mat-card>
 
-      <div class="adjuntar" *ngIf="puedeDecidir()">
+      <div class="adjuntar" *ngIf="puedeCargar()">
         <input #selector type="file" hidden
                accept=".pdf,.csv,.txt,.xls,.xlsx,.html,.htm,.png,.jpg,.jpeg"
                (change)="adjuntar(selector.files?.[0] ?? null); selector.value = ''">
@@ -179,7 +175,7 @@ interface Mensaje {
     .aviso-error { color: #b91c1c; font-size: 14px; }
   `]
 })
-export class AsistenteComponent implements OnInit {
+export class AsistenteComponent implements OnInit, OnDestroy {
   readonly sugeridas = [
     '¿Cómo va esta conciliación?',
     '¿Qué partidas están pendientes?',
@@ -205,11 +201,36 @@ export class AsistenteComponent implements OnInit {
   /** Último envío que falló: reintentarlo usa el mismo identificador. */
   fallido: SolicitudAgente | null = null;
 
-  constructor(private api: ApiService, private auth: AuthService) {}
+  constructor(private api: ApiService, private auth: AuthService, private estado: AsistenteEstadoService) {}
 
   ngOnInit(): void {
+    // Al volver a esta página se recupera la conversación de esta sesión.
+    this.estado.validar(this.auth.getToken());
+    this.idConciliacion = this.estado.ultimaConciliacion();
+    this.restaurar();
+    if (this.idConciliacion !== null) this.cargarPropuestas();
     this.cargarConciliaciones();
     this.consultarTelegram();
+  }
+
+  private restaurar(): void {
+    const c = this.estado.conversacion(this.idConciliacion);
+    this.mensajes = c.mensajes;
+    this.propuestas = c.propuestas;
+    this.porConfirmar = c.porConfirmar;
+    this.fallido = c.fallido;
+  }
+
+  /** Guarda en el servicio lo que no es una lista compartida por referencia. */
+  private guardar(): void {
+    const c = this.estado.conversacion(this.idConciliacion);
+    c.propuestas = this.propuestas;
+    c.porConfirmar = this.porConfirmar;
+    c.fallido = this.fallido;
+  }
+
+  ngOnDestroy(): void {
+    this.guardar();
   }
 
   consultarTelegram(): void {
@@ -246,12 +267,11 @@ export class AsistenteComponent implements OnInit {
   }
 
   elegir(valor: string): void {
+    this.guardar();
     this.idConciliacion = valor ? Number(valor) : null;
+    this.estado.recordarConciliacion(this.idConciliacion);
     // Cada conciliación tiene su propia conversación, para no mezclar datos.
-    this.mensajes = [];
-    this.propuestas = [];
-    this.fallido = null;
-    this.porConfirmar = null;
+    this.restaurar();
     this.errorDecision = '';
     this.cargarPropuestas();
   }
@@ -418,11 +438,15 @@ export class AsistenteComponent implements OnInit {
   }
 
   puedeVerPartidas(): boolean {
-    return this.auth.hasRole('CONTADOR', 'FINANZAS', 'ADMIN');
+    return this.auth.hasPermiso('VER_MOVIMIENTOS');
+  }
+
+  puedeCargar(): boolean {
+    return this.auth.hasPermiso('CARGAR_ARCHIVOS');
   }
 
   puedeDecidir(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasAnyPermiso('APROBAR_CONCILIACION', 'CREAR_CONCILIACION');
   }
 
   titulo(p: PropuestaAgente): string {

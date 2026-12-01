@@ -40,7 +40,7 @@ public class AgenteController {
     private final ReportePendientesUseCase reporteUseCase;
 
     @PostMapping("/mensajes")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_CONCILIACIONES')")
     public ResponseEntity<ApiResponse<AgenteUseCase.Respuesta>> conversar(
             @Valid @RequestBody AgenteMensajeRequest request,
             @AuthenticationPrincipal String email) {
@@ -51,12 +51,12 @@ public class AgenteController {
         // El usuario, la empresa y el rol salen de la sesión, nunca de la petición.
         var respuesta = agenteUseCase.conversar(new AgenteUseCase.Solicitud(
                 empresaIdActual(), idUsuario(email), rolActual(), request.getIdMensaje(),
-                request.getMensaje().trim(), request.getIdConciliacion(), historial));
+                request.getMensaje().trim(), request.getIdConciliacion(), historial, permisosActuales()));
         return ResponseEntity.ok(ApiResponse.ok(respuesta));
     }
 
     @GetMapping("/conciliaciones/{idConciliacion}/propuestas")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_CONCILIACIONES')")
     public ResponseEntity<ApiResponse<List<PropuestaAgente>>> propuestas(
             @PathVariable Long idConciliacion, @AuthenticationPrincipal String email) {
         return ResponseEntity.ok(ApiResponse.ok(propuestaUseCase.listar(
@@ -64,30 +64,30 @@ public class AgenteController {
     }
 
     @PostMapping("/propuestas/{id}/confirmar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_APROBAR_CONCILIACION','PERM_CREAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<PropuestaAgente>> confirmar(
             @PathVariable Long id, @Valid @RequestBody DecisionPropuestaRequest request,
             @AuthenticationPrincipal String email) {
         PropuestaAgente propuesta = propuestaUseCase.confirmar(
-                id, request.getVersion(), empresaIdActual(), idUsuario(email));
+                id, request.getVersion(), empresaIdActual(), idUsuario(email), permisosActuales());
         String mensaje = PropuestaAgente.OBSOLETA.equals(propuesta.getEstado())
                 ? "Los datos cambiaron: la propuesta no se aplicó" : "Propuesta aplicada";
         return ResponseEntity.ok(ApiResponse.ok(mensaje, propuesta));
     }
 
     @PostMapping("/propuestas/{id}/rechazar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_APROBAR_CONCILIACION','PERM_CREAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<PropuestaAgente>> rechazar(
             @PathVariable Long id, @Valid @RequestBody DecisionPropuestaRequest request,
             @AuthenticationPrincipal String email) {
         return ResponseEntity.ok(ApiResponse.ok("Propuesta rechazada", propuestaUseCase.rechazar(
-                id, request.getVersion(), empresaIdActual(), idUsuario(email))));
+                id, request.getVersion(), empresaIdActual(), idUsuario(email), permisosActuales())));
     }
 
     // ── Archivos del chat ────────────────────────────────────────────────────
 
     @PostMapping("/conciliaciones/{idConciliacion}/archivos")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<ArchivoChatUseCase.Resultado>> cargarArchivo(
             @PathVariable Long idConciliacion, @RequestParam("tipo") ArchivoChatUseCase.Tipo tipo,
             @RequestParam("archivo") MultipartFile archivo, @AuthenticationPrincipal String email) {
@@ -100,14 +100,14 @@ public class AgenteController {
     }
 
     @PostMapping("/archivos/{token}/confirmar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<ArchivoChatUseCase.Resultado>> confirmarArchivo(
             @PathVariable String token, @AuthenticationPrincipal String email) {
         return ResponseEntity.ok(ApiResponse.ok(archivoUseCase.confirmar(persona(email), token)));
     }
 
     @PostMapping("/archivos/{token}/descartar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<String>> descartarArchivo(
             @PathVariable String token, @AuthenticationPrincipal String email) {
         archivoUseCase.descartar(persona(email), token);
@@ -115,7 +115,7 @@ public class AgenteController {
     }
 
     @GetMapping("/conciliaciones/{idConciliacion}/pendientes.pdf")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_MOVIMIENTOS')")
     public ResponseEntity<byte[]> pdfPendientes(
             @PathVariable Long idConciliacion,
             @RequestParam(required = false) String origen,
@@ -130,7 +130,19 @@ public class AgenteController {
     }
 
     private ArchivoChatUseCase.Persona persona(String email) {
-        return new ArchivoChatUseCase.Persona(empresaIdActual(), idUsuario(email), rolActual());
+        return new ArchivoChatUseCase.Persona(empresaIdActual(), idUsuario(email), rolActual(), permisosActuales());
+    }
+
+    /** Permisos vigentes de la sesión (el filtro JWT los lee de la BD en cada petición). */
+    private java.util.Set<com.conciliacion.bancaria.shared.Permiso> permisosActuales() {
+        var set = java.util.EnumSet.noneOf(com.conciliacion.bancaria.shared.Permiso.class);
+        org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()
+                .getAuthorities().forEach(a -> {
+                    if (a.getAuthority().startsWith("PERM_")) {
+                        set.add(com.conciliacion.bancaria.shared.Permiso.valueOf(a.getAuthority().substring(5)));
+                    }
+                });
+        return set;
     }
 
     private Long idUsuario(String email) {

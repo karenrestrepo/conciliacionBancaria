@@ -33,7 +33,7 @@ public class ConciliacionController {
     // ── Iniciar conciliación (AUXILIAR, CONTADOR) ─────────────────────────────
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CREAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<ConciliacionResponse>> iniciar(
             @Valid @RequestBody ConciliacionRequest request,
             @AuthenticationPrincipal String email) {
@@ -47,7 +47,7 @@ public class ConciliacionController {
     // ── Obtener por id ────────────────────────────────────────────────────────
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_CONCILIACIONES')")
     public ResponseEntity<ApiResponse<ConciliacionResponse>> obtener(
             @PathVariable Long id) {
         return ResponseEntity.ok(
@@ -57,7 +57,7 @@ public class ConciliacionController {
     // ── Listar mis conciliaciones ─────────────────────────────────────────────
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_CONCILIACIONES')")
     public ResponseEntity<ApiResponse<List<ConciliacionResponse>>> listar() {
         List<ConciliacionResponse> lista = conciliacionUseCase
                 .listarPorEmpresa(empresaIdActual()).stream()
@@ -69,7 +69,7 @@ public class ConciliacionController {
     // ── Cargar extracto bancario CSV ──────────────────────────────────────────
 
     @PostMapping("/{id}/extracto")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<String>> cargarExtracto(
             @PathVariable Long id,
             @RequestParam("archivo") MultipartFile archivo,
@@ -83,7 +83,7 @@ public class ConciliacionController {
     // ── Cargar libro auxiliar CSV ─────────────────────────────────────────────
 
     @PostMapping("/{id}/auxiliar")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<ResumenCargaAuxiliarResponse>> cargarAuxiliar(
             @PathVariable Long id,
             @RequestParam("archivo") MultipartFile archivo) {
@@ -101,7 +101,7 @@ public class ConciliacionController {
     // ── Re-procesar motor (sin re-subir archivos) ─────────────────────────────
 
     @PostMapping("/{id}/reprocesar")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<String>> reprocesar(@PathVariable Long id) {
         String jobId = cargaCsvUseCase.reprocesarMotor(id);
         return ResponseEntity.ok(ApiResponse.ok("Motor re-iniciado", jobId));
@@ -110,7 +110,7 @@ public class ConciliacionController {
     // ── Polling del motor ─────────────────────────────────────────────────────
 
     @GetMapping("/jobs/{jobId}/status")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<JobStatusUseCase.JobStatus>> jobStatus(
             @PathVariable String jobId) {
         return ResponseEntity.ok(
@@ -120,7 +120,7 @@ public class ConciliacionController {
     // ── Sugerencias ───────────────────────────────────────────────────────────
 
     @GetMapping("/{id}/sugerencias")
-    @PreAuthorize("hasAnyRole('CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_MOVIMIENTOS')")
     public ResponseEntity<ApiResponse<List<SugerenciaResponse>>> sugerencias(
             @PathVariable Long id) {
         List<SugerenciaResponse> lista = revisionUseCase
@@ -133,7 +133,7 @@ public class ConciliacionController {
     // ── Aceptar sugerencia ────────────────────────────────────────────────────
 
     @PostMapping("/{id}/sugerencias/{idSugerencia}/aceptar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<SugerenciaResponse>> aceptar(
             @PathVariable Long id,
             @PathVariable Long idSugerencia) {
@@ -145,7 +145,7 @@ public class ConciliacionController {
     // ── Aceptar sugerencias en lote ───────────────────────────────────────────
 
     @PostMapping("/{id}/sugerencias/aceptar-lote")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<java.util.List<SugerenciaResponse>>> aceptarLote(
             @PathVariable Long id,
             @RequestBody java.util.List<Long> ids) {
@@ -157,7 +157,7 @@ public class ConciliacionController {
     // ── Rechazar sugerencia ───────────────────────────────────────────────────
 
     @PostMapping("/{id}/sugerencias/{idSugerencia}/rechazar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<SugerenciaResponse>> rechazar(
             @PathVariable Long id,
             @PathVariable Long idSugerencia) {
@@ -169,7 +169,7 @@ public class ConciliacionController {
     // ── Pasar a revisión ──────────────────────────────────────────────────────
 
     @PostMapping("/{id}/revision")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<ConciliacionResponse>> pasarARevision(
             @PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok(
@@ -178,7 +178,7 @@ public class ConciliacionController {
 
     // ── Anular (en cualquier estado) y liberar el período ─────────────────────
     @PostMapping("/{id}/anular")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<ConciliacionResponse>> anular(
             @PathVariable Long id,
             @Valid @RequestBody com.conciliacion.bancaria.adapter.in.web.dto.AnularConciliacionRequest request,
@@ -193,7 +193,7 @@ public class ConciliacionController {
     // ── Listar partidas ───────────────────────────────────────────────────────
 
     @GetMapping("/{id}/partidas")
-    @PreAuthorize("hasAnyRole('CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_MOVIMIENTOS')")
     public ResponseEntity<ApiResponse<List<PartidaResponse>>> partidas(
             @PathVariable Long id) {
         List<PartidaResponse> lista = cierreUseCase.listarPartidas(id).stream()
@@ -205,7 +205,7 @@ public class ConciliacionController {
     // ── Justificar partida ────────────────────────────────────────────────────
 
     @PostMapping("/{id}/partidas/{idPartida}/justificar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<String>> justificar(
             @PathVariable Long id,
             @PathVariable Long idPartida,
@@ -218,7 +218,7 @@ public class ConciliacionController {
     // ── Arrastrar partida a próximo mes ───────────────────────────────────────
 
     @PostMapping("/{id}/partidas/{idPartida}/arrastrar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<PartidaResponse>> arrastrar(
             @PathVariable Long id,
             @PathVariable Long idPartida,
@@ -231,7 +231,7 @@ public class ConciliacionController {
     // ── Cruzar partidas manualmente ───────────────────────────────────────────
 
     @PostMapping("/{id}/partidas/cruzar")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_APROBAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<List<PartidaResponse>>> cruzarPartidas(
             @PathVariable Long id,
             @Valid @RequestBody CruzarPartidasRequest request) {
@@ -245,7 +245,7 @@ public class ConciliacionController {
     // ── Partidas históricas (de conciliaciones anteriores del mismo cuenta) ──
 
     @GetMapping("/{id}/partidas-historicas")
-    @PreAuthorize("hasAnyRole('CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_MOVIMIENTOS')")
     public ResponseEntity<ApiResponse<java.util.List<PartidaResponse>>> partidasHistoricas(
             @PathVariable Long id) {
         java.util.List<PartidaResponse> lista = cierreUseCase.listarPartidasHistoricas(id)
@@ -256,7 +256,7 @@ public class ConciliacionController {
     // ── Gastos bancarios agrupados ────────────────────────────────────────────
 
     @GetMapping("/{id}/gastos-bancarios-agrupados")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_MOVIMIENTOS')")
     public ResponseEntity<ApiResponse<java.util.List<MovimientoAgrupadoResponse>>> gastosAgrupados(
             @PathVariable Long id) {
         java.util.List<MovimientoAgrupadoResponse> lista = movimientoRepo
@@ -276,7 +276,7 @@ public class ConciliacionController {
     // ── Cerrar conciliación ───────────────────────────────────────────────────
 
     @PostMapping("/{id}/cerrar")
-    @PreAuthorize("hasRole('CONTADOR')")
+    @PreAuthorize("hasAuthority('PERM_CERRAR_CONCILIACION')")
     public ResponseEntity<ApiResponse<ConciliacionResponse>> cerrar(
             @PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok(

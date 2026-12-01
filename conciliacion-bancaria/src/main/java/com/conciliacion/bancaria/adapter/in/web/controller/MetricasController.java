@@ -26,7 +26,7 @@ public class MetricasController {
     private final SugerenciaJpaRepository sugerenciaRepo;
 
     @GetMapping("/resumen")
-    @PreAuthorize("hasAnyRole('CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_VER_CONCILIACIONES')")
     public ResponseEntity<ApiResponse<MetricasResumenResponse>> resumen() {
 
         Long empresaId = empresaIdActual();

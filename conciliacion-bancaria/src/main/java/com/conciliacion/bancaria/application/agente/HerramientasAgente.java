@@ -15,6 +15,7 @@ import com.conciliacion.bancaria.domain.port.out.PartidaRepositoryPort;
 import com.conciliacion.bancaria.domain.port.out.PropuestaAgentePort;
 import com.conciliacion.bancaria.shared.EstadoConciliacion;
 import com.conciliacion.bancaria.shared.Rol;
+import com.conciliacion.bancaria.shared.Permiso;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,9 +47,17 @@ public class HerramientasAgente {
     private final CuentaRepositoryPort cuentaRepo;
     private final ReportePendientesUseCase reportes;
 
-    public record Contexto(Long empresaId, Long idUsuario, Rol rol) {
+    public record Contexto(Long empresaId, Long idUsuario, Rol rol, java.util.Set<Permiso> permisos) {
+        public Contexto(Long empresaId, Long idUsuario, Rol rol) {
+            this(empresaId, idUsuario, rol, java.util.EnumSet.copyOf(Permiso.defaultsParaRol(rol)));
+        }
+
         boolean puedeProponer() {
-            return rol == Rol.CONTADOR || rol == Rol.ADMIN;
+            return permisos.contains(Permiso.APROBAR_CONCILIACION);
+        }
+
+        boolean puedeCrear() {
+            return permisos.contains(Permiso.CREAR_CONCILIACION);
         }
     }
 
@@ -60,6 +69,11 @@ public class HerramientasAgente {
     }
 
     public List<HerramientaAgente> definiciones(Rol rol) {
+        return definiciones(rol, Permiso.defaultsParaRol(rol));
+    }
+
+    /** Solo se ofrecen al modelo las herramientas que los permisos de la persona permiten. */
+    public List<HerramientaAgente> definiciones(Rol rol, java.util.Set<Permiso> permisos) {
         List<HerramientaAgente> lista = new ArrayList<>();
         lista.add(new HerramientaAgente("listar_conciliaciones",
                 "Lista las conciliaciones de la empresa con su período, banco, cuenta y estado.",
@@ -92,11 +106,13 @@ public class HerramientasAgente {
                                 "tipo_movimiento", Map.of("type", "string", "enum", List.of("DEBITO", "CREDITO")),
                                 "incluir_anteriores", Map.of("type", "boolean")),
                         List.of("id_conciliacion"))));
-        if (new Contexto(null, null, rol).puedeProponer()) {
+        if (permisos.contains(Permiso.CREAR_CONCILIACION)) {
             lista.add(new HerramientaAgente("proponer_nueva_conciliacion",
                     "Propone crear la conciliación de una cuenta y un período YYYY-MM. Requiere confirmación.",
                     esquema(Map.of("id_cuenta", entero(), "periodo", cadena()),
                             List.of("id_cuenta", "periodo"))));
+        }
+        if (permisos.contains(Permiso.APROBAR_CONCILIACION)) {
             lista.add(new HerramientaAgente("proponer_cruce",
                     "Guarda una propuesta de cruce para que la persona la confirme. No cruza nada por sí sola.",
                     esquema(Map.of("id_conciliacion", entero(), "id_origen", entero(),
@@ -115,7 +131,17 @@ public class HerramientasAgente {
                                     "periodo_destino", cadena(), "explicacion", cadena()),
                             List.of("id_conciliacion", "id_partida", "periodo_destino", "explicacion"))));
         }
-        return lista;
+        Map<String, Permiso> requerido = Map.of(
+                "listar_conciliaciones", Permiso.VER_CONCILIACIONES,
+                "resumen_conciliacion", Permiso.VER_CONCILIACIONES,
+                "listar_propuestas", Permiso.VER_CONCILIACIONES,
+                "listar_cuentas", Permiso.VER_CONCILIACIONES,
+                "listar_pendientes", Permiso.VER_MOVIMIENTOS,
+                "buscar_coincidencias", Permiso.VER_MOVIMIENTOS,
+                "generar_pdf_pendientes", Permiso.VER_MOVIMIENTOS);
+        return lista.stream()
+                .filter(h -> !requerido.containsKey(h.nombre()) || permisos.contains(requerido.get(h.nombre())))
+                .toList();
     }
 
     @Transactional
@@ -179,8 +205,8 @@ public class HerramientasAgente {
     }
 
     private Resultado proponerNueva(Contexto contexto, Long idCuenta, String periodo) {
-        if (!contexto.puedeProponer()) {
-            throw new IllegalStateException("El rol del usuario no permite proponer cambios");
+        if (!contexto.puedeCrear()) {
+            throw new IllegalStateException("No tiene permiso para proponer este cambio");
         }
         Cuenta cuenta = exigirCuentaLibre(cuentaRepo, conciliacionRepo, contexto.empresaId(), idCuenta, periodo);
         String huella = "cuenta:" + idCuenta + "|" + periodo;
@@ -335,7 +361,7 @@ public class HerramientasAgente {
     private Resultado proponer(Contexto contexto, Map<String, Object> args, String tipo,
                                Long idOrigen, List<Long> idsDestino, String periodoDestino) {
         if (!contexto.puedeProponer()) {
-            throw new IllegalStateException("El rol del usuario no permite proponer cambios");
+            throw new IllegalStateException("No tiene permiso para proponer este cambio");
         }
         Conciliacion c = conciliacion(contexto, args);
         exigirEnRevision(c);

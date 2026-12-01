@@ -95,7 +95,7 @@ class TelegramBotTest {
     @DisplayName("la propuesta llega con botones y nada se aplica hasta pulsarlos")
     void propuestaConBotones() {
         responde("Guardé la propuesta", List.of(propuesta("PENDIENTE", 1)), List.of());
-        when(propuestas.confirmar(4L, 1, 7L, 3L)).thenReturn(propuesta("APLICADA", 2));
+        when(propuestas.confirmar(eq(4L), eq(1), eq(7L), eq(3L), any())).thenReturn(propuesta("APLICADA", 2));
 
         bot.atender(mensaje(1, CHAT, CONTADORA, "private", "Proponme un cruce"));
 
@@ -104,7 +104,7 @@ class TelegramBotTest {
 
         bot.atender(boton(CONTADORA, "confirmar:4:1"));
 
-        verify(propuestas).confirmar(4L, 1, 7L, 3L);
+        verify(propuestas).confirmar(eq(4L), eq(1), eq(7L), eq(3L), any());
         assertThat(telegram.textos()).anyMatch(t -> t.contains("propuesta aplicada"));
     }
 

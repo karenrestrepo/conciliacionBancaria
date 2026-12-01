@@ -29,7 +29,7 @@ describe('DashboardComponent', () => {
 
   beforeEach(async () => {
     apiSpy = jasmine.createSpyObj('ApiService', ['obtenerMetricas']);
-    authSpy = jasmine.createSpyObj('AuthService', ['hasRole', 'getEmail', 'getRol']);
+    authSpy = jasmine.createSpyObj('AuthService', ['hasPermiso', 'getEmail', 'getRol']);
     apiSpy.obtenerMetricas.and.returnValue(of({ success: true, data: mockMetricas, message: '', timestamp: '' }));
 
     await TestBed.configureTestingModule({
@@ -71,12 +71,12 @@ describe('DashboardComponent', () => {
 
   describe('canCreate()', () => {
     it('retorna true para CONTADOR', () => {
-      authSpy.hasRole.and.returnValue(true);
+      authSpy.hasPermiso.and.returnValue(true);
       expect(component.canCreate()).toBeTrue();
     });
 
     it('retorna false para FINANZAS', () => {
-      authSpy.hasRole.and.returnValue(false);
+      authSpy.hasPermiso.and.returnValue(false);
       expect(component.canCreate()).toBeFalse();
     });
   });

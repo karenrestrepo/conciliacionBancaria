@@ -21,7 +21,7 @@ public class LecturaIaController {
     private final LecturaIaUseCase lecturaIaUseCase;
 
     @PostMapping("/procesar")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<ResultadoLectura>> procesar(
             @PathVariable Long id,
             @RequestParam("archivo") MultipartFile archivo) {
@@ -34,7 +34,7 @@ public class LecturaIaController {
     }
 
     @PostMapping("/confirmar")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<String>> confirmar(
             @PathVariable Long id,
             @RequestBody LecturaExtracto lectura,

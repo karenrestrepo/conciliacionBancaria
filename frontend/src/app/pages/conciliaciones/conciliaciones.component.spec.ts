@@ -20,7 +20,7 @@ describe('ConciliacionesComponent', () => {
 
   beforeEach(async () => {
     apiSpy = jasmine.createSpyObj('ApiService', ['listarConciliaciones', 'anularConciliacion']);
-    authSpy = jasmine.createSpyObj('AuthService', ['hasRole']);
+    authSpy = jasmine.createSpyObj('AuthService', ['hasPermiso']);
     apiSpy.listarConciliaciones.and.returnValue(of({ success: true, data: mockConciliaciones, message: '', timestamp: '' }));
 
     await TestBed.configureTestingModule({
@@ -103,11 +103,11 @@ describe('ConciliacionesComponent', () => {
 
   describe('canCreate()', () => {
     it('retorna true cuando el rol tiene permiso', () => {
-      authSpy.hasRole.and.returnValue(true);
+      authSpy.hasPermiso.and.returnValue(true);
       expect(component.canCreate()).toBeTrue();
     });
     it('retorna false cuando el rol no tiene permiso', () => {
-      authSpy.hasRole.and.returnValue(false);
+      authSpy.hasPermiso.and.returnValue(false);
       expect(component.canCreate()).toBeFalse();
     });
   });
@@ -157,11 +157,11 @@ describe('ConciliacionesComponent', () => {
     });
 
     it('el botón solo aparece para quien puede anular', () => {
-      authSpy.hasRole.and.returnValue(false);
+      authSpy.hasPermiso.and.returnValue(false);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('[aria-label="Anular conciliación"]')).toBeNull();
 
-      authSpy.hasRole.and.returnValue(true);
+      authSpy.hasPermiso.and.returnValue(true);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelectorAll('[aria-label="Anular conciliación"]').length).toBe(2);
     });

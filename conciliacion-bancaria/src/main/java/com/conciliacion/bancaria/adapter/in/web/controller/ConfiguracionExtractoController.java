@@ -33,7 +33,7 @@ public class ConfiguracionExtractoController {
     private final ConfiguracionExtractoCodec configuracionExtractoCodec;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<ConfiguracionExtractoResponse>> crear(
             @Valid @RequestBody ConfiguracionExtractoRequest request) {
         ConfiguracionExtracto domain = toDomain(request);
@@ -43,7 +43,7 @@ public class ConfiguracionExtractoController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<ConfiguracionExtractoResponse>> actualizar(
             @PathVariable Long id,
             @Valid @RequestBody ConfiguracionExtractoRequest request) {
@@ -53,7 +53,7 @@ public class ConfiguracionExtractoController {
     }
 
     @GetMapping("/banco/{bancoId}")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_VER_CONCILIACIONES','PERM_GESTIONAR_BANCOS','PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<List<ConfiguracionExtractoResponse>>> listarPorBanco(
             @PathVariable Long bancoId) {
         List<ConfiguracionExtractoResponse> lista = configuracionExtractoUseCase.listarPorBanco(bancoId).stream()
@@ -63,7 +63,7 @@ public class ConfiguracionExtractoController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_VER_CONCILIACIONES','PERM_GESTIONAR_BANCOS','PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<ConfiguracionExtractoResponse>> obtenerPorId(
             @PathVariable Long id) {
         ConfiguracionExtracto config = configuracionExtractoUseCase.obtenerPorId(id);
@@ -71,7 +71,7 @@ public class ConfiguracionExtractoController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<Void>> eliminar(@PathVariable Long id) {
         configuracionExtractoUseCase.eliminar(id);
         return ResponseEntity.ok(ApiResponse.ok("Configuración de extracto eliminada", null));
@@ -83,7 +83,7 @@ public class ConfiguracionExtractoController {
      * mostrar un preview de movimientos + resultado de cuadre antes de guardar.
      */
     @PostMapping(value = "/probar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<PruebaConfiguracionResponse>> probar(
             @RequestParam("archivo") MultipartFile archivo,
             @RequestParam("configuracionDetalle") String configuracionDetalleJson,

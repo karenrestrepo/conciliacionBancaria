@@ -335,6 +335,6 @@ export class GastosBancariosComponent implements OnInit {
   }
 
   canEdit(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasPermiso('GESTIONAR_BANCOS');
   }
 }

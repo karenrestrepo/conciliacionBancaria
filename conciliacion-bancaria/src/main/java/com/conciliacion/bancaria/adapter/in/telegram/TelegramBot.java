@@ -13,6 +13,7 @@ import com.conciliacion.bancaria.domain.port.in.ConciliacionUseCase;
 import com.conciliacion.bancaria.domain.port.in.PropuestaAgenteUseCase;
 import com.conciliacion.bancaria.domain.port.in.ReportePendientesUseCase;
 import com.conciliacion.bancaria.domain.port.in.VinculacionTelegramUseCase;
+import com.conciliacion.bancaria.shared.Permiso;
 import com.conciliacion.bancaria.shared.Rol;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
@@ -195,7 +196,7 @@ public class TelegramBot {
         // El mismo mensaje entregado dos veces tiene el mismo identificador y no se repite.
         var solicitud = new AgenteUseCase.Solicitud(persona.empresaId(), persona.idUsuario(), persona.rol(),
                 "tg-" + chat + "-" + mensaje.path("message_id").asLong(), texto,
-                conversacion.idConciliacion, List.copyOf(conversacion.historial));
+                conversacion.idConciliacion, List.copyOf(conversacion.historial), persona.permisos());
         preguntar(chat, persona, conversacion, solicitud);
     }
 
@@ -227,7 +228,7 @@ public class TelegramBot {
         if (PropuestaAgente.GASTO_BANCARIO.equals(p.getTipo()) && PropuestaAgente.PENDIENTE.equals(p.getEstado())) {
             texto.append("\nAl confirmar, la descripción se recordará como gasto bancario de esta cuenta.");
         }
-        boolean decide = PropuestaAgente.PENDIENTE.equals(p.getEstado()) && puedeDecidir(persona);
+        boolean decide = PropuestaAgente.PENDIENTE.equals(p.getEstado()) && puedeDecidir(persona, p);
         String clave = p.getId() + ":" + p.getVersion();
         decir(chat, texto.toString(), decide
                 ? List.of(List.of(new Boton("Confirmar", "confirmar:" + clave),
@@ -244,8 +245,8 @@ public class TelegramBot {
 
     private void recibirArchivo(long chat, UsuariosTelegram.Persona persona, Conversacion conversacion,
                                 JsonNode mensaje) {
-        if (!puedeDecidir(persona)) {
-            decir(chat, "Su rol no permite cargar archivos desde el chat.");
+        if (!puedeCargar(persona)) {
+            decir(chat, "No tiene permiso para cargar archivos desde el chat.");
             return;
         }
         // De una foto llegan varios tamaños; el último es el mayor.
@@ -323,7 +324,7 @@ public class TelegramBot {
                 Conciliacion c = propia(persona, Long.valueOf(partes[1]));
                 conversacion.elegir(c.getId());
                 decir(chat, "Conciliación elegida: " + describir(c));
-                if (puedeDecidir(persona)) preguntarPendientes(chat, persona, conversacion);
+                if (puedeCargar(persona)) preguntarPendientes(chat, persona, conversacion);
             }
             case "reintentar" -> {
                 if (conversacion.fallida != null) preguntar(chat, persona, conversacion, conversacion.fallida);
@@ -347,15 +348,22 @@ public class TelegramBot {
 
     private void decidir(long chat, UsuariosTelegram.Persona persona, Conversacion conversacion, String[] partes) {
         // El mismo permiso que exige la página para confirmar o rechazar.
-        if (!puedeDecidir(persona)) {
-            decir(chat, "Su rol no permite decidir propuestas.");
+        if (!persona.permisos().contains(Permiso.APROBAR_CONCILIACION)
+                && !persona.permisos().contains(Permiso.CREAR_CONCILIACION)) {
+            decir(chat, "No tiene permiso para decidir propuestas.");
             return;
         }
         Long id = Long.valueOf(partes[1]);
         int version = Integer.parseInt(partes[2]);
-        PropuestaAgente p = "confirmar".equals(partes[0])
-                ? propuestas.confirmar(id, version, persona.empresaId(), persona.idUsuario())
-                : propuestas.rechazar(id, version, persona.empresaId(), persona.idUsuario());
+        PropuestaAgente p;
+        try {
+            p = "confirmar".equals(partes[0])
+                    ? propuestas.confirmar(id, version, persona.empresaId(), persona.idUsuario(), persona.permisos())
+                    : propuestas.rechazar(id, version, persona.empresaId(), persona.idUsuario(), persona.permisos());
+        } catch (IllegalStateException e) {
+            decir(chat, e.getMessage());
+            return;
+        }
         String texto = titulo(p) + ": " + switch (p.getEstado()) {
             case PropuestaAgente.APLICADA -> "propuesta aplicada.";
             case PropuestaAgente.OBSOLETA -> "los datos cambiaron, la propuesta no se aplicó.";
@@ -402,12 +410,18 @@ public class TelegramBot {
         return c.getPeriodo() + " — " + c.getNombreBanco() + " " + c.getNumeroCuenta() + " (" + estado + ")";
     }
 
-    private static boolean puedeDecidir(UsuariosTelegram.Persona persona) {
-        return persona.rol() == Rol.CONTADOR || persona.rol() == Rol.ADMIN;
+    private static boolean puedeCargar(UsuariosTelegram.Persona persona) {
+        return persona.permisos().contains(Permiso.CARGAR_ARCHIVOS);
+    }
+
+    /** Crear conciliaciones exige CREAR_CONCILIACION; el resto de propuestas, APROBAR_CONCILIACION. */
+    private static boolean puedeDecidir(UsuariosTelegram.Persona persona, PropuestaAgente p) {
+        return persona.permisos().contains(PropuestaAgente.CREAR_CONCILIACION.equals(p.getTipo())
+                ? Permiso.CREAR_CONCILIACION : Permiso.APROBAR_CONCILIACION);
     }
 
     private static ArchivoChatUseCase.Persona archivosDe(UsuariosTelegram.Persona p) {
-        return new ArchivoChatUseCase.Persona(p.empresaId(), p.idUsuario(), p.rol());
+        return new ArchivoChatUseCase.Persona(p.empresaId(), p.idUsuario(), p.rol(), p.permisos());
     }
 
     private static String titulo(PropuestaAgente p) {

@@ -1349,6 +1349,6 @@ export class ConfiguracionExtractoComponent implements OnInit {
   }
 
   canManage(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasPermiso('GESTIONAR_EXTRACTOS');
   }
 }

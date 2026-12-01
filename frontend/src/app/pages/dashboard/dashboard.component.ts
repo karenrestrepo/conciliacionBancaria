@@ -355,6 +355,6 @@ export class DashboardComponent implements OnInit {
   }
 
   canCreate(): boolean {
-    return this.auth.hasRole('CONTADOR', 'AUXILIAR', 'ADMIN');
+    return this.auth.hasPermiso('CREAR_CONCILIACION');
   }
 }

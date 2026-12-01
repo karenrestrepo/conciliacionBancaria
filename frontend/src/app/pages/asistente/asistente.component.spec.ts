@@ -23,8 +23,9 @@ describe('AsistenteComponent', () => {
       ['listarConciliaciones', 'enviarMensajeAgente', 'listarPropuestasAgente', 'decidirPropuestaAgente',
         'cargarArchivoChat', 'confirmarArchivoChat', 'descartarArchivoChat', 'descargarPdfPendientes',
         'estadoTelegram', 'codigoTelegram', 'desvincularTelegram']);
-    auth = jasmine.createSpyObj('AuthService', ['hasRole']);
-    auth.hasRole.and.returnValue(true);
+    auth = jasmine.createSpyObj('AuthService', ['hasPermiso', 'hasAnyPermiso', 'getToken']);
+    auth.getToken.and.returnValue('tok');
+    auth.hasPermiso.and.returnValue(true); auth.hasAnyPermiso.and.returnValue(true);
     api.listarConciliaciones.and.returnValue(ok([]));
     api.listarPropuestasAgente.and.returnValue(ok([]));
     api.estadoTelegram.and.returnValue(ok({ disponible: true, vinculado: false }));
@@ -50,8 +51,29 @@ describe('AsistenteComponent', () => {
     expect(api.decidirPropuestaAgente).not.toHaveBeenCalled();
   });
 
+  it('al salir y volver conserva la conversación de la sesión', () => {
+    component.enviar('Proponme un cruce');
+    component.ngOnDestroy();
+
+    const otra = TestBed.createComponent(AsistenteComponent);
+    otra.detectChanges();
+
+    expect(otra.componentInstance.mensajes.map(m => m.rol)).toEqual(['usuario', 'asistente']);
+  });
+
+  it('otra sesión no ve la conversación anterior', () => {
+    component.enviar('Proponme un cruce');
+    component.ngOnDestroy();
+    auth.getToken.and.returnValue('otro-token');
+
+    const otra = TestBed.createComponent(AsistenteComponent);
+    otra.detectChanges();
+
+    expect(otra.componentInstance.mensajes.length).toBe(0);
+  });
+
   it('sin permiso para decidir no muestra los botones', () => {
-    auth.hasRole.and.returnValue(false);
+    auth.hasPermiso.and.returnValue(false); auth.hasAnyPermiso.and.returnValue(false);
     component.enviar('Proponme un cruce');
     fixture.detectChanges();
 

@@ -351,6 +351,6 @@ export class BancosComponent implements OnInit {
   }
 
   canCreate(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasPermiso('GESTIONAR_BANCOS');
   }
 }

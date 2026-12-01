@@ -1,6 +1,7 @@
 package com.conciliacion.bancaria.domain.port.in;
 
 import com.conciliacion.bancaria.shared.Rol;
+import com.conciliacion.bancaria.shared.Permiso;
 
 /**
  * Carga del extracto o del auxiliar desde cualquiera de los chats. Usa la misma lectura y
@@ -12,7 +13,11 @@ public interface ArchivoChatUseCase {
 
     enum Estado { CARGADO, REQUIERE_CONFIRMACION, RECHAZADO }
 
-    record Persona(Long empresaId, Long idUsuario, Rol rol) {}
+    record Persona(Long empresaId, Long idUsuario, Rol rol, java.util.Set<Permiso> permisos) {
+        public Persona(Long empresaId, Long idUsuario, Rol rol) {
+            this(empresaId, idUsuario, rol, java.util.EnumSet.copyOf(Permiso.defaultsParaRol(rol)));
+        }
+    }
 
     /** @param token solo cuando requiere confirmación: identifica la lectura pendiente */
     record Resultado(Estado estado, String texto, String token) {}

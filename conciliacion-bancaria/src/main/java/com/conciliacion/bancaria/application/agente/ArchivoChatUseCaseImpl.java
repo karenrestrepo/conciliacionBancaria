@@ -17,6 +17,7 @@ import com.conciliacion.bancaria.domain.port.out.MovimientoRepositoryPort;
 import com.conciliacion.bancaria.domain.port.out.PartidaRepositoryPort;
 import com.conciliacion.bancaria.domain.port.out.SugerenciaRepositoryPort;
 import com.conciliacion.bancaria.shared.Rol;
+import com.conciliacion.bancaria.shared.Permiso;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -217,8 +218,8 @@ public class ArchivoChatUseCaseImpl implements ArchivoChatUseCase {
     }
 
     private void exigirPermiso(Persona persona) {
-        if (persona.rol() != Rol.CONTADOR && persona.rol() != Rol.ADMIN) {
-            throw new IllegalStateException("Su rol no permite cargar archivos desde el chat");
+        if (!persona.permisos().contains(Permiso.CARGAR_ARCHIVOS)) {
+            throw new IllegalStateException("No tiene permiso para cargar archivos");
         }
     }
 

@@ -1,5 +1,8 @@
 package com.conciliacion.bancaria.application.agente;
 
+import com.conciliacion.bancaria.shared.Permiso;
+import java.util.Set;
+
 import com.conciliacion.bancaria.domain.port.in.ConciliacionUseCase;
 import com.conciliacion.bancaria.domain.port.out.CuentaRepositoryPort;
 import com.conciliacion.bancaria.domain.exception.RecursoNoEncontradoException;
@@ -40,8 +43,10 @@ public class PropuestaAgenteUseCaseImpl implements PropuestaAgenteUseCase {
 
     @Override
     @Transactional
-    public PropuestaAgente confirmar(Long idPropuesta, int version, Long empresaId, Long idUsuario) {
+    public PropuestaAgente confirmar(Long idPropuesta, int version, Long empresaId, Long idUsuario,
+                                     Set<Permiso> permisos) {
         PropuestaAgente propuesta = pendiente(idPropuesta, version, empresaId, idUsuario);
+        exigirPermiso(propuesta, permisos);
         if (PropuestaAgente.CREAR_CONCILIACION.equals(propuesta.getTipo())) {
             return crear(propuesta, empresaId, idUsuario);
         }
@@ -89,9 +94,20 @@ public class PropuestaAgenteUseCaseImpl implements PropuestaAgenteUseCase {
 
     @Override
     @Transactional
-    public PropuestaAgente rechazar(Long idPropuesta, int version, Long empresaId, Long idUsuario) {
-        return decidir(pendiente(idPropuesta, version, empresaId, idUsuario),
-                PropuestaAgente.RECHAZADA, idUsuario);
+    public PropuestaAgente rechazar(Long idPropuesta, int version, Long empresaId, Long idUsuario,
+                                    Set<Permiso> permisos) {
+        PropuestaAgente propuesta = pendiente(idPropuesta, version, empresaId, idUsuario);
+        exigirPermiso(propuesta, permisos);
+        return decidir(propuesta, PropuestaAgente.RECHAZADA, idUsuario);
+    }
+
+    /** Crear una conciliación exige CREAR_CONCILIACION; cruces, gastos y arrastres, APROBAR_CONCILIACION. */
+    private void exigirPermiso(PropuestaAgente propuesta, Set<Permiso> permisos) {
+        Permiso necesario = PropuestaAgente.CREAR_CONCILIACION.equals(propuesta.getTipo())
+                ? Permiso.CREAR_CONCILIACION : Permiso.APROBAR_CONCILIACION;
+        if (permisos == null || !permisos.contains(necesario)) {
+            throw new IllegalStateException("No tiene permiso para decidir esta propuesta");
+        }
     }
 
     private PropuestaAgente pendiente(Long id, int version, Long empresaId, Long idUsuario) {

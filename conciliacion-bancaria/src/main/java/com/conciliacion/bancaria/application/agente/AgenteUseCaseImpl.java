@@ -119,7 +119,7 @@ public class AgenteUseCaseImpl implements AgenteUseCase {
     private Respuesta procesar(Solicitud solicitud, InteraccionAgente interaccion) {
         long inicio = System.currentTimeMillis();
         var contexto = new HerramientasAgente.Contexto(
-                solicitud.empresaId(), solicitud.idUsuario(), solicitud.rol());
+                solicitud.empresaId(), solicitud.idUsuario(), solicitud.rol(), solicitud.permisos());
         List<String> usadas = new ArrayList<>();
         Map<Long, PropuestaAgente> propuestas = new LinkedHashMap<>();
         Set<AdjuntoAgente> adjuntos = new LinkedHashSet<>();
@@ -134,7 +134,7 @@ public class AgenteUseCaseImpl implements AgenteUseCase {
                     ? "\nLa persona no ha elegido una conciliación."
                     : "\nConciliación elegida: id_conciliacion=" + solicitud.idConciliacion() + ".")
                     + "\nRol de la persona: " + solicitud.rol() + ".";
-            var definiciones = herramientas.definiciones(solicitud.rol());
+            var definiciones = herramientas.definiciones(solicitud.rol(), solicitud.permisos());
             Set<String> permitidas = new LinkedHashSet<>();
             definiciones.forEach(d -> permitidas.add(d.nombre()));
             List<Map<String, Object>> mensajes = mensajesIniciales(solicitud);

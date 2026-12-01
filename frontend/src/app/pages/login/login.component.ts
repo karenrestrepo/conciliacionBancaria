@@ -252,9 +252,13 @@ export class LoginComponent {
         this.loading = false;
         this.router.navigate(['/dashboard']);
       },
-      error: () => {
+      error: (err) => {
         this.loading = false;
-        this.errorMsg = 'Credenciales incorrectas. Verifique su correo y contraseña.';
+        this.errorMsg = err?.status === 0
+          ? 'No se pudo conectar con el servidor. Verifique que esté encendido.'
+          : err?.status >= 500
+            ? 'El servidor falló al procesar el ingreso. Revise su consola.'
+            : 'Credenciales incorrectas. Verifique su correo y contraseña.';
       }
     });
   }

@@ -26,7 +26,7 @@ public class AuxiliarIaController {
     private final ObjectMapper objectMapper;
 
     @PostMapping("/procesar")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<ResultadoAuxiliar>> procesar(
             @PathVariable Long id,
             @RequestParam("archivo") MultipartFile archivo) {
@@ -36,7 +36,7 @@ public class AuxiliarIaController {
 
     /** Se envía lo que la IA ya interpretó (mapeo o lectura): no se la vuelve a llamar. */
     @PostMapping("/confirmar")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_CARGAR_ARCHIVOS')")
     public ResponseEntity<ApiResponse<ResumenCargaAuxiliar>> confirmar(
             @PathVariable Long id,
             @RequestParam("archivo") MultipartFile archivo,
