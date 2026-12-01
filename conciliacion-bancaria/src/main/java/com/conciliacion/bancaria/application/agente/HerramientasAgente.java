@@ -1,6 +1,11 @@
 package com.conciliacion.bancaria.application.agente;
 
 import com.conciliacion.bancaria.domain.exception.RecursoNoEncontradoException;
+import com.conciliacion.bancaria.domain.model.AdjuntoAgente;
+import com.conciliacion.bancaria.domain.model.Cuenta;
+import com.conciliacion.bancaria.domain.model.FiltrosReporte;
+import com.conciliacion.bancaria.domain.port.in.ReportePendientesUseCase;
+import com.conciliacion.bancaria.domain.port.out.CuentaRepositoryPort;
 import com.conciliacion.bancaria.domain.model.Conciliacion;
 import com.conciliacion.bancaria.domain.model.HerramientaAgente;
 import com.conciliacion.bancaria.domain.model.PartidaConciliatoria;
@@ -38,6 +43,8 @@ public class HerramientasAgente {
     private final ConciliacionRepositoryPort conciliacionRepo;
     private final PartidaRepositoryPort partidaRepo;
     private final PropuestaAgentePort propuestaRepo;
+    private final CuentaRepositoryPort cuentaRepo;
+    private final ReportePendientesUseCase reportes;
 
     public record Contexto(Long empresaId, Long idUsuario, Rol rol) {
         boolean puedeProponer() {
@@ -45,8 +52,11 @@ public class HerramientasAgente {
         }
     }
 
-    /** Datos para el modelo y, si se creó o reutilizó una propuesta, cuál. */
-    public record Resultado(Object datos, PropuestaAgente propuesta) {
+    /** Datos para el modelo y, si hubo, la propuesta creada o reutilizada y el archivo ofrecido. */
+    public record Resultado(Object datos, PropuestaAgente propuesta, AdjuntoAgente adjunto) {
+        Resultado(Object datos, PropuestaAgente propuesta) {
+            this(datos, propuesta, null);
+        }
     }
 
     public List<HerramientaAgente> definiciones(Rol rol) {
@@ -71,7 +81,22 @@ public class HerramientasAgente {
                 "Propuestas guardadas de una conciliación y su estado actual: PENDIENTE, APLICADA, RECHAZADA "
                         + "u OBSOLETA.",
                 esquema(Map.of("id_conciliacion", entero()), List.of("id_conciliacion"))));
+        lista.add(new HerramientaAgente("listar_cuentas",
+                "Cuentas bancarias activas de la empresa, para crear una conciliación.",
+                esquema(Map.of(), List.of())));
+        lista.add(new HerramientaAgente("generar_pdf_pendientes",
+                "Entrega en el chat el PDF de pendientes de una conciliación. Sin filtros incluye todo el "
+                        + "período; incluir_anteriores agrega pendientes de meses anteriores.",
+                esquema(Map.of("id_conciliacion", entero(),
+                                "origen", Map.of("type", "string", "enum", List.of("BANCARIO", "CONTABLE")),
+                                "tipo_movimiento", Map.of("type", "string", "enum", List.of("DEBITO", "CREDITO")),
+                                "incluir_anteriores", Map.of("type", "boolean")),
+                        List.of("id_conciliacion"))));
         if (new Contexto(null, null, rol).puedeProponer()) {
+            lista.add(new HerramientaAgente("proponer_nueva_conciliacion",
+                    "Propone crear la conciliación de una cuenta y un período YYYY-MM. Requiere confirmación.",
+                    esquema(Map.of("id_cuenta", entero(), "periodo", cadena()),
+                            List.of("id_cuenta", "periodo"))));
             lista.add(new HerramientaAgente("proponer_cruce",
                     "Guarda una propuesta de cruce para que la persona la confirme. No cruza nada por sí sola.",
                     esquema(Map.of("id_conciliacion", entero(), "id_origen", entero(),
@@ -101,7 +126,12 @@ public class HerramientasAgente {
             case "listar_pendientes" -> new Resultado(
                     pendientes(conciliacion(contexto, args), texto(args, "origen"), texto(args, "texto")), null);
             case "buscar_coincidencias" -> new Resultado(coincidencias(conciliacion(contexto, args)), null);
-            case "listar_propuestas" -> new Resultado(propuestas(conciliacion(contexto, args)), null);
+            case "listar_propuestas" -> new Resultado(
+                    propuestas(conciliacion(contexto, args), contexto.idUsuario()), null);
+            case "listar_cuentas" -> new Resultado(listarCuentas(contexto), null);
+            case "generar_pdf_pendientes" -> reportePendientes(contexto, args);
+            case "proponer_nueva_conciliacion" -> proponerNueva(contexto, numero(args, "id_cuenta"),
+                    texto(args, "periodo"));
             case "proponer_cruce" -> proponer(contexto, args, PropuestaAgente.CRUZAR,
                     numero(args, "id_origen"), numeros(args, "ids_destino"), null);
             case "proponer_gasto_bancario" -> proponer(contexto, args, PropuestaAgente.GASTO_BANCARIO,
@@ -120,6 +150,75 @@ public class HerramientasAgente {
                         "banco", c.getNombreBanco(), "cuenta", c.getNumeroCuenta(),
                         "estado", c.getEstado().name()))
                 .toList();
+    }
+
+    private Object listarCuentas(Contexto contexto) {
+        return Map.of("cuentas", cuentaRepo.listarActivasPorEmpresa(contexto.empresaId()).stream()
+                .map(c -> mapa("id_cuenta", c.getId(), "banco", c.getNombreBanco(),
+                        "numero", c.getNumeroCuenta(), "tipo", String.valueOf(c.getTipo())))
+                .toList());
+    }
+
+    private Resultado reportePendientes(Contexto contexto, Map<String, Object> args) {
+        Long id = conciliacion(contexto, args).getId();
+        var filtros = new FiltrosReporte(opcion(args, "origen", "BANCARIO", "CONTABLE"),
+                opcion(args, "tipo_movimiento", "DEBITO", "CREDITO"),
+                "true".equalsIgnoreCase(texto(args, "incluir_anteriores")));
+        String nombre = reportes.nombreArchivo(id, contexto.empresaId());
+        return new Resultado(mapa("archivo", nombre, "aviso", "El PDF queda disponible en el chat."), null,
+                new AdjuntoAgente(AdjuntoAgente.PDF_PENDIENTES, id, nombre, filtros));
+    }
+
+    private static String opcion(Map<String, Object> args, String nombre, String... validas) {
+        String valor = texto(args, nombre);
+        if (valor == null || valor.isBlank()) return null;
+        if (!List.of(validas).contains(valor)) {
+            throw new IllegalArgumentException("Valor no válido para '" + nombre + "'");
+        }
+        return valor;
+    }
+
+    private Resultado proponerNueva(Contexto contexto, Long idCuenta, String periodo) {
+        if (!contexto.puedeProponer()) {
+            throw new IllegalStateException("El rol del usuario no permite proponer cambios");
+        }
+        Cuenta cuenta = exigirCuentaLibre(cuentaRepo, conciliacionRepo, contexto.empresaId(), idCuenta, periodo);
+        String huella = "cuenta:" + idCuenta + "|" + periodo;
+        // Las propuestas sin conciliación no se listan: se busca la repetida por su huella.
+        PropuestaAgente propuesta = propuestaRepo
+                .buscarCreacionPendiente(contexto.empresaId(), contexto.idUsuario(), huella)
+                .orElseGet(() -> propuestaRepo.guardar(PropuestaAgente.builder()
+                        .empresaId(contexto.empresaId())
+                        .idCuenta(idCuenta)
+                        .tipo(PropuestaAgente.CREAR_CONCILIACION)
+                        .idsDestino(List.of())
+                        .periodoDestino(periodo)
+                        .explicacion("")
+                        .resumen("Crear la conciliación de " + periodo + " para " + cuenta.getNombreBanco()
+                                + ", cuenta " + cuenta.getNumeroCuenta())
+                        .huella(huella)
+                        .estado(PropuestaAgente.PENDIENTE)
+                        .version(1)
+                        .idUsuarioCreador(contexto.idUsuario())
+                        .build()));
+        return new Resultado(mapa("id_propuesta", propuesta.getId(), "estado", propuesta.getEstado(),
+                "aviso", "Guardada. Todavía no se creó: la persona debe confirmarla."), propuesta);
+    }
+
+    /** Se comprueba al proponer y otra vez al confirmar. */
+    static Cuenta exigirCuentaLibre(CuentaRepositoryPort cuentas, ConciliacionRepositoryPort conciliaciones,
+                                    Long empresaId, Long idCuenta, String periodo) {
+        if (periodo == null || !periodo.matches("\\d{4}-(0[1-9]|1[0-2])")) {
+            throw new IllegalArgumentException("El período debe tener formato YYYY-MM");
+        }
+        Cuenta cuenta = cuentas.listarActivasPorEmpresa(empresaId).stream()
+                .filter(c -> Objects.equals(c.getId(), idCuenta))
+                .findFirst()
+                .orElseThrow(() -> new RecursoNoEncontradoException("Cuenta no encontrada: " + idCuenta));
+        if (conciliaciones.existePorPeriodoYCuenta(periodo, idCuenta)) {
+            throw new IllegalStateException("Ya existe una conciliación de " + periodo + " para esa cuenta");
+        }
+        return cuenta;
     }
 
     private Object resumen(Conciliacion c) {
@@ -154,9 +253,10 @@ public class HerramientasAgente {
                 .reduce(BigDecimal.ZERO, BigDecimal::add).toPlainString();
     }
 
-    private Object propuestas(Conciliacion c) {
+    private Object propuestas(Conciliacion c, Long idUsuario) {
         return mapa("id_conciliacion", c.getId(), "propuestas", propuestaRepo.buscarPorConciliacion(c.getId())
-                .stream().limit(MAXIMO_FILAS)
+                .stream().filter(p -> Objects.equals(p.getIdUsuarioCreador(), idUsuario))
+                .limit(MAXIMO_FILAS)
                 .map(p -> mapa("numero", p.getId(), "tipo", p.getTipo(), "estado", p.getEstado(),
                         "id_origen", p.getIdOrigen(), "ids_destino", p.getIdsDestino(),
                         "periodo_destino", p.getPeriodoDestino(), "detalle", p.getResumen()))
@@ -245,6 +345,7 @@ public class HerramientasAgente {
         // Pedir dos veces lo mismo reutiliza la propuesta pendiente.
         PropuestaAgente propuesta = propuestaRepo.buscarPorConciliacion(c.getId()).stream()
                 .filter(p -> PropuestaAgente.PENDIENTE.equals(p.getEstado())
+                        && Objects.equals(contexto.idUsuario(), p.getIdUsuarioCreador())
                         && tipo.equals(p.getTipo())
                         && validada.huella().equals(p.getHuella())
                         && Objects.equals(idOrigen, p.getIdOrigen())
@@ -268,7 +369,7 @@ public class HerramientasAgente {
 
         return new Resultado(mapa("id_propuesta", propuesta.getId(), "estado", propuesta.getEstado(),
                 "diferencia", validada.diferencia() == null ? null : validada.diferencia().toPlainString(),
-                "aviso", "Guardada. Todavía no se aplicó: la persona debe confirmarla en pantalla."), propuesta);
+                "aviso", "Guardada. Todavía no se aplicó: la persona debe confirmarla."), propuesta);
     }
 
     static void exigirEnRevision(Conciliacion c) {

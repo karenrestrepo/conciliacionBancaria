@@ -6,7 +6,8 @@ import java.util.List;
 
 public interface PropuestaAgenteUseCase {
 
-    List<PropuestaAgente> listar(Long idConciliacion, Long empresaId);
+    /** Solo las propuestas que pidió ese usuario. */
+    List<PropuestaAgente> listar(Long idConciliacion, Long empresaId, Long idUsuario);
 
     /** Aplica la propuesta. Si los datos cambiaron, la devuelve como OBSOLETA sin aplicar nada. */
     PropuestaAgente confirmar(Long idPropuesta, int version, Long empresaId, Long idUsuario);

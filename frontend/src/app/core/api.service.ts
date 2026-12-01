@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
-import { ApiResponse, Banco, Cuenta, TipoCuenta, Conciliacion, Sugerencia, JobStatus, ResumenCargaAuxiliar, MetricasResumen, ConfiguracionExtracto, ConfiguracionExtractoDetalle, PruebaConfiguracionResultado, GastoBancario, MovimientoAgrupado, UsuarioResponse, UsuarioCreateRequest, UsuarioUpdateRequest, Permiso, RolUsuario, LecturaExtracto, ResultadoLectura, ResultadoAuxiliar, PropuestaAgente, RespuestaAgente, SolicitudAgente } from './models';
+import { ApiResponse, Banco, Cuenta, TipoCuenta, Conciliacion, Sugerencia, JobStatus, ResumenCargaAuxiliar, MetricasResumen, ConfiguracionExtracto, ConfiguracionExtractoDetalle, PruebaConfiguracionResultado, GastoBancario, MovimientoAgrupado, UsuarioResponse, UsuarioCreateRequest, UsuarioUpdateRequest, Permiso, RolUsuario, LecturaExtracto, ResultadoLectura, ResultadoAuxiliar, PropuestaAgente, RespuestaAgente, SolicitudAgente, AdjuntoAgente, ResultadoArchivoChat, EstadoTelegram, CodigoTelegram
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -39,6 +40,51 @@ export class ApiService {
   decidirPropuestaAgente(id: number, decision: 'confirmar' | 'rechazar', version: number): Observable<ApiResponse<PropuestaAgente>> {
     return this.http.post<ApiResponse<PropuestaAgente>>(
       `${this.API}/agente/propuestas/${id}/${decision}`, { version }, { headers: this.headers() });
+  }
+
+  cargarArchivoChat(idConciliacion: number, tipo: 'EXTRACTO' | 'AUXILIAR', archivo: File):
+      Observable<ApiResponse<ResultadoArchivoChat>> {
+    const datos = new FormData();
+    datos.append('tipo', tipo);
+    datos.append('archivo', archivo);
+    // Sin Content-Type: el navegador pone el de formulario con su separador.
+    return this.http.post<ApiResponse<ResultadoArchivoChat>>(
+      `${this.API}/agente/conciliaciones/${idConciliacion}/archivos`, datos,
+      { headers: this.headers().delete('Content-Type') });
+  }
+
+  confirmarArchivoChat(token: string): Observable<ApiResponse<ResultadoArchivoChat>> {
+    return this.http.post<ApiResponse<ResultadoArchivoChat>>(
+      `${this.API}/agente/archivos/${token}/confirmar`, {}, { headers: this.headers() });
+  }
+
+  descartarArchivoChat(token: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(
+      `${this.API}/agente/archivos/${token}/descartar`, {}, { headers: this.headers() });
+  }
+
+  descargarPdfPendientes(adjunto: AdjuntoAgente): Observable<Blob> {
+    const filtros = adjunto.filtros;
+    let params = new HttpParams().set('incluirAnteriores', String(filtros.incluirAnteriores));
+    if (filtros.origen) params = params.set('origen', filtros.origen);
+    if (filtros.tipoMovimiento) params = params.set('tipoMovimiento', filtros.tipoMovimiento);
+    return this.http.get(`${this.API}/agente/conciliaciones/${adjunto.idConciliacion}/pendientes.pdf`,
+      { headers: this.headers(), params, responseType: 'blob' });
+  }
+
+  estadoTelegram(): Observable<ApiResponse<EstadoTelegram>> {
+    return this.http.get<ApiResponse<EstadoTelegram>>(
+      `${this.API}/agente/telegram`, { headers: this.headers() });
+  }
+
+  codigoTelegram(): Observable<ApiResponse<CodigoTelegram>> {
+    return this.http.post<ApiResponse<CodigoTelegram>>(
+      `${this.API}/agente/telegram/codigo`, {}, { headers: this.headers() });
+  }
+
+  desvincularTelegram(): Observable<ApiResponse<EstadoTelegram>> {
+    return this.http.delete<ApiResponse<EstadoTelegram>>(
+      `${this.API}/agente/telegram`, { headers: this.headers() });
   }
 
   // Bancos

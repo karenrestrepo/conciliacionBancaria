@@ -400,8 +400,9 @@ export interface ResultadoAuxiliar {
 
 export interface PropuestaAgente {
   id: number;
-  idConciliacion: number;
-  tipo: 'CRUZAR' | 'GASTO_BANCARIO' | 'PROXIMO_MES';
+  /** Vacío en una conciliación por crear, hasta que se confirma. */
+  idConciliacion: number | null;
+  tipo: 'CRUZAR' | 'GASTO_BANCARIO' | 'PROXIMO_MES' | 'CREAR_CONCILIACION';
   periodoDestino?: string | null;
   explicacion?: string;
   resumen: string;
@@ -410,12 +411,38 @@ export interface PropuestaAgente {
   version: number;
 }
 
+export interface EstadoTelegram {
+  disponible: boolean;
+  vinculado: boolean;
+}
+
+export interface CodigoTelegram {
+  codigo: string;
+  enlace: string;
+  minutos: number;
+}
+
+export interface AdjuntoAgente {
+  tipo: 'PDF_PENDIENTES';
+  idConciliacion: number;
+  nombre: string;
+  filtros: { origen: string | null; tipoMovimiento: string | null; incluirAnteriores: boolean };
+}
+
+export interface ResultadoArchivoChat {
+  estado: 'CARGADO' | 'REQUIERE_CONFIRMACION' | 'RECHAZADO';
+  texto: string;
+  /** Solo cuando requiere confirmación. */
+  token: string | null;
+}
+
 export interface RespuestaAgente {
   texto: string;
   error: boolean;
   repetido: boolean;
   propuestas: PropuestaAgente[];
   herramientas: string[];
+  adjuntos?: AdjuntoAgente[];
 }
 
 export interface SolicitudAgente {

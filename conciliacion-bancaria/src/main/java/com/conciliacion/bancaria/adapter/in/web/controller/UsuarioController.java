@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -77,10 +78,6 @@ public class UsuarioController {
 
         Set<Permiso> permisos = resolverPermisos(request.getPermisos(), request.getRol());
 
-        List<UsuarioPermisoEntity> permisoEntities = permisos.stream()
-                .map(p -> UsuarioPermisoEntity.builder().permiso(p).build())
-                .collect(Collectors.toList());
-
         UsuarioEntity usuario = UsuarioEntity.builder()
                 .empresa(empresa)
                 .nombre(request.getNombre())
@@ -88,8 +85,11 @@ public class UsuarioController {
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .rol(request.getRol())
                 .activo(true)
-                .permisos(permisoEntities)
+                .permisos(new ArrayList<>())
                 .build();
+        for (Permiso permiso : permisos) {
+            usuario.getPermisos().add(nuevoPermiso(usuario, permiso));
+        }
 
         usuario = usuarioRepo.save(usuario);
         return ResponseEntity.ok(ApiResponse.ok("Usuario creado", toResponse(usuario)));
@@ -131,10 +131,17 @@ public class UsuarioController {
         }
 
         Set<Permiso> permisos = resolverPermisos(request.getPermisos(), request.getRol());
-        usuario.getPermisos().clear();
-        permisos.stream()
-                .map(p -> UsuarioPermisoEntity.builder().permiso(p).build())
-                .forEach(usuario.getPermisos()::add);
+        // Solo se quita lo desmarcado y se agrega lo nuevo: borrar y volver a insertar el mismo
+        // permiso choca con la restricción de no repetirlo.
+        usuario.getPermisos().removeIf(actual -> !permisos.contains(actual.getPermiso()));
+        Set<Permiso> conservados = usuario.getPermisos().stream()
+                .map(UsuarioPermisoEntity::getPermiso)
+                .collect(Collectors.toSet());
+        for (Permiso permiso : permisos) {
+            if (!conservados.contains(permiso)) {
+                usuario.getPermisos().add(nuevoPermiso(usuario, permiso));
+            }
+        }
 
         usuarioRepo.save(usuario);
         return ResponseEntity.ok(ApiResponse.ok("Usuario actualizado", toResponse(usuario)));
@@ -149,6 +156,11 @@ public class UsuarioController {
             throw new IllegalStateException("Token sin empresa asociada");
         }
         return empresaId;
+    }
+
+    /** El permiso debe conocer a su usuario para poder guardarse. */
+    private static UsuarioPermisoEntity nuevoPermiso(UsuarioEntity usuario, Permiso permiso) {
+        return UsuarioPermisoEntity.builder().usuario(usuario).permiso(permiso).build();
     }
 
     private Set<Permiso> resolverPermisos(Set<Permiso> solicitados, Rol rol) {

@@ -25,6 +25,9 @@ public class ModeloAgenteSimuladoAdapter implements ModeloAgentePort {
     private static final String MARCA = "[Modo simulado] ";
     private static final Pattern CONCILIACION = Pattern.compile("id_conciliacion=(\\d+)");
 
+    private static final List<String> MESES = List.of("enero", "febrero", "marzo", "abril", "mayo", "junio",
+            "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre");
+
     private final ObjectMapper objectMapper;
 
     public ModeloAgenteSimuladoAdapter(ObjectMapper objectMapper) {
@@ -40,7 +43,13 @@ public class ModeloAgenteSimuladoAdapter implements ModeloAgentePort {
         String pedido = sinTildes(ultimaPregunta(mensajes));
         boolean quiereProponer = pedido.contains("propon") || pedido.contains("cruza");
 
+        boolean quiereCrear = pedido.contains("crea") && pedido.contains("concilia");
+
         if (ultimo instanceof String) {
+            if (quiereCrear) return llamar("listar_cuentas", Map.of());
+            if (id != null && (pedido.contains("pdf") || pedido.contains("reporte"))) {
+                return llamar("generar_pdf_pendientes", Map.of("id_conciliacion", id));
+            }
             if (id == null) return llamar("listar_conciliaciones", Map.of());
             if (!quiereProponer && (pedido.contains("propuesta") || pedido.contains("aprob"))) {
                 return llamar("listar_propuestas", Map.of("id_conciliacion", id));
@@ -64,7 +73,13 @@ public class ModeloAgenteSimuladoAdapter implements ModeloAgentePort {
 
         if (datos.has("id_propuesta")) {
             return decir("Guardé la propuesta " + datos.path("id_propuesta").asText()
-                    + ". Revísela abajo: no se aplica hasta que usted la confirme.");
+                    + ". Revísela: no se aplica hasta que usted la confirme.");
+        }
+        if (datos.has("archivo")) {
+            return decir("Aquí está el PDF de pendientes: " + datos.path("archivo").asText());
+        }
+        if (datos.has("cuentas")) {
+            return crearConciliacion(datos.path("cuentas"), pedido, herramientas);
         }
         if (datos.has("propuestas")) {
             JsonNode lista = datos.path("propuestas");
@@ -106,10 +121,43 @@ public class ModeloAgenteSimuladoAdapter implements ModeloAgentePort {
                     + datos.path("pendientes_banco").path("cantidad").asInt() + ". Pendientes contables: "
                     + datos.path("pendientes_contables").path("cantidad").asInt() + ".");
         }
-        StringBuilder texto = new StringBuilder("Elija una conciliación en la lista de arriba.");
+        StringBuilder texto = new StringBuilder("Elija una conciliación para continuar.");
         datos.forEach(c -> texto.append("\n• ").append(c.path("periodo").asText()).append(" · ")
                 .append(c.path("banco").asText()).append(" · ").append(c.path("estado").asText()));
         return decir(texto.toString());
+    }
+
+    /** Entiende "crea la conciliación de 2026-12" o "de diciembre 2026", y la cuenta por su número. */
+    private RespuestaModelo crearConciliacion(JsonNode cuentas, String pedido,
+                                              List<HerramientaAgente> herramientas) {
+        if (herramientas.stream().noneMatch(h -> "proponer_nueva_conciliacion".equals(h.nombre()))) {
+            return decir("Su rol no permite crear conciliaciones.");
+        }
+        List<JsonNode> posibles = new ArrayList<>();
+        cuentas.forEach(c -> {
+            if (pedido.contains(sinTildes(c.path("numero").asText()))) posibles.add(c);
+        });
+        if (posibles.isEmpty() && cuentas.size() == 1) posibles.add(cuentas.get(0));
+        String periodo = periodo(pedido);
+        if (posibles.size() == 1 && periodo != null) {
+            return llamar("proponer_nueva_conciliacion", Map.of(
+                    "id_cuenta", posibles.get(0).path("id_cuenta").asLong(), "periodo", periodo));
+        }
+        StringBuilder texto = new StringBuilder(
+                "Escriba: crea la conciliación de AAAA-MM para la cuenta (número). Cuentas:");
+        cuentas.forEach(c -> texto.append("\n- ").append(c.path("banco").asText()).append(" ")
+                .append(c.path("numero").asText()));
+        return decir(texto.toString());
+    }
+
+    private static String periodo(String pedido) {
+        Matcher directo = Pattern.compile("(20\\d{2})-(0[1-9]|1[0-2])").matcher(pedido);
+        if (directo.find()) return directo.group();
+        for (int i = 0; i < MESES.size(); i++) {
+            Matcher m = Pattern.compile(MESES.get(i) + "\\D{0,10}(20\\d{2})").matcher(pedido);
+            if (m.find()) return String.format("%s-%02d", m.group(1), i + 1);
+        }
+        return null;
     }
 
     @Override

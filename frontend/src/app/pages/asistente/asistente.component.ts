@@ -7,12 +7,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Conciliacion, PropuestaAgente, SolicitudAgente } from '../../core/models';
+import { AdjuntoAgente, CodigoTelegram, Conciliacion, EstadoTelegram, PropuestaAgente, ResultadoArchivoChat, SolicitudAgente } from '../../core/models';
 
 interface Mensaje {
   rol: 'usuario' | 'asistente';
   texto: string;
   error?: boolean;
+  adjuntos?: AdjuntoAgente[];
 }
 
 @Component({
@@ -23,8 +24,29 @@ interface Mensaje {
     <div class="page-container">
       <h1 class="page-title">Asistente</h1>
       <p class="page-subtitle">
-        Consulta tus conciliaciones y pide propuestas. Nada cambia hasta que tú lo confirmes.
+        Consulta, crea conciliaciones, adjunta archivos y pide el PDF de pendientes. Las propuestas
+        se aplican solo cuando tú las confirmas.
       </p>
+
+      <div class="telegram" *ngIf="telegram?.disponible">
+        <ng-container *ngIf="telegram?.vinculado">
+          <span>Tu Telegram está vinculado.</span>
+          <button mat-stroked-button type="button" (click)="desvincularTelegram()">Desvincular</button>
+        </ng-container>
+        <ng-container *ngIf="!telegram?.vinculado && !codigo">
+          <span>Usa el asistente desde tu celular.</span>
+          <button mat-stroked-button type="button" (click)="vincularTelegram()">Vincular Telegram</button>
+        </ng-container>
+        <ng-container *ngIf="!telegram?.vinculado && codigo">
+          <span>
+            <a [href]="codigo.enlace" target="_blank" rel="noopener">Abre el bot</a> y pulsa Iniciar,
+            o envíale el código <strong>{{ codigo.codigo }}</strong>. Es personal y vence en
+            {{ codigo.minutos }} minutos.
+          </span>
+          <button mat-stroked-button type="button" (click)="consultarTelegram()">Ya lo envié</button>
+        </ng-container>
+        <span class="aviso-error" role="alert" *ngIf="errorTelegram">{{ errorTelegram }}</span>
+      </div>
 
       <div class="selector">
         <label for="conciliacion">Conciliación</label>
@@ -34,7 +56,7 @@ interface Mensaje {
             {{ c.periodo }} — {{ c.nombreBanco }} {{ c.numeroCuenta }} ({{ etiquetaEstado(c.estado) }})
           </option>
         </select>
-        <a mat-stroked-button *ngIf="idConciliacion" [routerLink]="['/partidas', idConciliacion]">Ver partidas</a>
+        <a mat-stroked-button *ngIf="idConciliacion && puedeVerPartidas()" [routerLink]="['/partidas', idConciliacion]">Ver partidas</a>
       </div>
 
       <mat-card class="conversacion" aria-live="polite">
@@ -46,13 +68,41 @@ interface Mensaje {
         <div *ngFor="let m of mensajes" class="mensaje" [ngClass]="m.rol" [class.con-error]="m.error">
           <span class="autor">{{ m.rol === 'usuario' ? 'Tú' : 'Asistente' }}</span>
           <p>{{ m.texto }}</p>
+          <button mat-stroked-button type="button" class="adjunto" *ngFor="let a of m.adjuntos"
+                  (click)="descargar(a)">
+            <mat-icon>picture_as_pdf</mat-icon> {{ a.nombre }}
+          </button>
         </div>
         <div class="pensando" *ngIf="enviando">
-          <mat-spinner diameter="20"></mat-spinner> Consultando...
+          <mat-spinner diameter="20"></mat-spinner> {{ ocupado }}
         </div>
         <button mat-stroked-button type="button" class="reintentar" *ngIf="fallido && !enviando"
                 (click)="reintentar()">Reintentar</button>
+        <div class="acciones" *ngIf="porConfirmar && !enviando">
+          <button mat-stroked-button type="button" (click)="descartarCarga()">Descartar</button>
+          <button mat-flat-button type="button" class="action-btn" (click)="confirmarCarga()">Confirmar carga</button>
+        </div>
       </mat-card>
+
+      <div class="adjuntar" *ngIf="puedeDecidir()">
+        <input #selector type="file" hidden
+               accept=".pdf,.csv,.txt,.xls,.xlsx,.html,.htm,.png,.jpg,.jpeg"
+               (change)="adjuntar(selector.files?.[0] ?? null); selector.value = ''">
+        <button mat-stroked-button type="button" (click)="selector.click()" [disabled]="enviando">
+          <mat-icon>attach_file</mat-icon> Adjuntar archivo
+        </button>
+        <ng-container *ngIf="archivo">
+          <span class="nombre">{{ archivo.name }}</span>
+          <span *ngIf="!idConciliacion">Elige una conciliación para cargarlo.</span>
+          <ng-container *ngIf="idConciliacion">
+            <span>¿Qué archivo es?</span>
+            <button mat-flat-button type="button" class="action-btn" (click)="subir('EXTRACTO')"
+                    [disabled]="enviando">Es el extracto</button>
+            <button mat-flat-button type="button" class="action-btn" (click)="subir('AUXILIAR')"
+                    [disabled]="enviando">Es el auxiliar</button>
+          </ng-container>
+        </ng-container>
+      </div>
 
       <form class="entrada" (submit)="$event.preventDefault(); enviar(borrador)">
         <textarea rows="2" maxlength="2000" aria-label="Mensaje para el asistente"
@@ -95,6 +145,7 @@ interface Mensaje {
     .page-container { padding: 32px; max-width: 900px; }
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
     .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0 0 20px; }
+    .telegram { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; font-size: 14px; }
     .selector { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .selector label { font-size: 14px; font-weight: 500; }
     .selector select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; max-width: 100%; }
@@ -121,6 +172,9 @@ interface Mensaje {
     .estado.pendiente { background: #fef3c7; color: #92400e; }
     .estado.aplicada { background: #dcfce7; color: #166534; }
     .estado.rechazada, .estado.obsoleta { background: #fee2e2; color: #991b1b; }
+    .adjuntar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
+    .nombre { font-weight: 600; overflow-wrap: anywhere; }
+    .adjunto { margin-top: 8px; }
     .acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
     .aviso-error { color: #b91c1c; font-size: 14px; }
   `]
@@ -129,7 +183,8 @@ export class AsistenteComponent implements OnInit {
   readonly sugeridas = [
     '¿Cómo va esta conciliación?',
     '¿Qué partidas están pendientes?',
-    '¿Qué pendientes coinciden en valor?'
+    '¿Qué pendientes coinciden en valor?',
+    'Dame el PDF de pendientes'
   ];
 
   conciliaciones: Conciliacion[] = [];
@@ -138,14 +193,53 @@ export class AsistenteComponent implements OnInit {
   propuestas: PropuestaAgente[] = [];
   borrador = '';
   enviando = false;
+  ocupado = 'Consultando...';
+  archivo: File | null = null;
+  /** Lectura de un archivo que la persona debe revisar antes de cargarla. */
+  porConfirmar: string | null = null;
   decidiendo: number | null = null;
   errorDecision = '';
+  telegram: EstadoTelegram | null = null;
+  codigo: CodigoTelegram | null = null;
+  errorTelegram = '';
   /** Último envío que falló: reintentarlo usa el mismo identificador. */
   fallido: SolicitudAgente | null = null;
 
   constructor(private api: ApiService, private auth: AuthService) {}
 
   ngOnInit(): void {
+    this.cargarConciliaciones();
+    this.consultarTelegram();
+  }
+
+  consultarTelegram(): void {
+    this.errorTelegram = '';
+    this.api.estadoTelegram().subscribe({
+      next: res => {
+        this.telegram = res.data;
+        if (res.data.vinculado) this.codigo = null;
+        else if (this.codigo) this.errorTelegram = 'Todavía no aparece vinculado.';
+      }
+    });
+  }
+
+  vincularTelegram(): void {
+    this.errorTelegram = '';
+    this.api.codigoTelegram().subscribe({
+      next: res => this.codigo = res.data,
+      error: err => this.errorTelegram = err.error?.message ?? 'No se pudo generar el código'
+    });
+  }
+
+  desvincularTelegram(): void {
+    this.errorTelegram = '';
+    this.api.desvincularTelegram().subscribe({
+      next: res => this.telegram = res.data,
+      error: err => this.errorTelegram = err.error?.message ?? 'No se pudo desvincular'
+    });
+  }
+
+  private cargarConciliaciones(): void {
     this.api.listarConciliaciones().subscribe({
       next: res => this.conciliaciones = res.data.filter(c => c.estado !== 'ANULADA')
     });
@@ -157,6 +251,7 @@ export class AsistenteComponent implements OnInit {
     this.mensajes = [];
     this.propuestas = [];
     this.fallido = null;
+    this.porConfirmar = null;
     this.errorDecision = '';
     this.cargarPropuestas();
   }
@@ -187,11 +282,14 @@ export class AsistenteComponent implements OnInit {
 
   private despachar(solicitud: SolicitudAgente): void {
     this.enviando = true;
+    this.ocupado = 'Consultando...';
     this.fallido = null;
     this.api.enviarMensajeAgente(solicitud).subscribe({
       next: res => {
         this.enviando = false;
-        this.mensajes.push({ rol: 'asistente', texto: res.data.texto, error: res.data.error });
+        this.mensajes.push({
+          rol: 'asistente', texto: res.data.texto, error: res.data.error, adjuntos: res.data.adjuntos
+        });
         if (res.data.error) this.fallido = solicitud;
         this.mezclar(res.data.propuestas);
       },
@@ -215,12 +313,90 @@ export class AsistenteComponent implements OnInit {
         this.decidiendo = null;
         if (res.data.estado === 'OBSOLETA') this.errorDecision = res.message;
         this.mezclar([res.data]);
+        if (res.data.tipo === 'CREAR_CONCILIACION' && res.data.estado === 'APLICADA') {
+          // La nueva queda elegida sin perder la conversación.
+          this.idConciliacion = res.data.idConciliacion;
+          this.cargarConciliaciones();
+          this.mensajes.push({
+            rol: 'asistente', texto: 'Conciliación creada y elegida. Adjunta el extracto y el auxiliar.'
+          });
+        }
       },
       error: err => {
         this.decidiendo = null;
         this.errorDecision = err.error?.message ?? 'No se pudo guardar la decisión';
         this.cargarPropuestas();
       }
+    });
+  }
+
+  adjuntar(archivo: File | null): void {
+    this.archivo = archivo;
+  }
+
+  subir(tipo: 'EXTRACTO' | 'AUXILIAR'): void {
+    if (!this.archivo || this.idConciliacion === null || this.enviando) return;
+    const archivo = this.archivo;
+    this.archivo = null;
+    this.porConfirmar = null;
+    this.mensajes.push({ rol: 'usuario', texto: `Adjunté el ${tipo.toLowerCase()}: ${archivo.name}` });
+    this.procesarArchivo(this.api.cargarArchivoChat(this.idConciliacion, tipo, archivo),
+      'Leyendo el archivo. Puede tardar un par de minutos...');
+  }
+
+  confirmarCarga(): void {
+    const token = this.porConfirmar;
+    if (!token || this.enviando) return;
+    this.porConfirmar = null;
+    this.mensajes.push({ rol: 'usuario', texto: 'Confirmé la carga.' });
+    this.procesarArchivo(this.api.confirmarArchivoChat(token), 'Cargando...');
+  }
+
+  descartarCarga(): void {
+    const token = this.porConfirmar;
+    if (!token || this.enviando) return;
+    this.porConfirmar = null;
+    this.api.descartarArchivoChat(token).subscribe({
+      next: () => this.mensajes.push({ rol: 'asistente', texto: 'Lectura descartada. No se cargó nada.' }),
+      error: err => this.mensajes.push({
+        rol: 'asistente', error: true, texto: err.error?.message ?? 'No se pudo descartar la lectura'
+      })
+    });
+  }
+
+  private procesarArchivo(peticion: ReturnType<ApiService['cargarArchivoChat']>, aviso: string): void {
+    const conciliacion = this.idConciliacion;
+    this.enviando = true;
+    this.ocupado = aviso;
+    this.fallido = null;
+    peticion.subscribe({
+      next: res => {
+        this.enviando = false;
+        if (conciliacion !== this.idConciliacion) return;
+        const resultado: ResultadoArchivoChat = res.data;
+        this.mensajes.push({ rol: 'asistente', texto: resultado.texto });
+        this.porConfirmar = resultado.token;
+        this.cargarConciliaciones();
+      },
+      error: err => {
+        this.enviando = false;
+        this.mensajes.push({
+          rol: 'asistente', error: true, texto: err.error?.message ?? 'No se pudo cargar el archivo'
+        });
+      }
+    });
+  }
+
+  descargar(adjunto: AdjuntoAgente): void {
+    this.api.descargarPdfPendientes(adjunto).subscribe({
+      next: contenido => {
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(contenido);
+        enlace.download = adjunto.nombre;
+        enlace.click();
+        URL.revokeObjectURL(enlace.href);
+      },
+      error: () => this.mensajes.push({ rol: 'asistente', error: true, texto: 'No se pudo descargar el PDF' })
     });
   }
 
@@ -241,6 +417,10 @@ export class AsistenteComponent implements OnInit {
     this.propuestas = Array.from(porId.values()).sort((a, b) => b.id - a.id);
   }
 
+  puedeVerPartidas(): boolean {
+    return this.auth.hasRole('CONTADOR', 'FINANZAS', 'ADMIN');
+  }
+
   puedeDecidir(): boolean {
     return this.auth.hasRole('CONTADOR', 'ADMIN');
   }
@@ -248,6 +428,7 @@ export class AsistenteComponent implements OnInit {
   titulo(p: PropuestaAgente): string {
     if (p.tipo === 'CRUZAR') return 'Cruzar partidas';
     if (p.tipo === 'GASTO_BANCARIO') return 'Marcar como gasto bancario';
+    if (p.tipo === 'CREAR_CONCILIACION') return 'Crear conciliación';
     return `Dejar para ${p.periodoDestino}`;
   }
 

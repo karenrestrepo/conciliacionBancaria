@@ -1,5 +1,7 @@
 package com.conciliacion.bancaria.application.agente;
 
+import com.conciliacion.bancaria.domain.port.in.ConciliacionUseCase;
+import com.conciliacion.bancaria.domain.port.out.CuentaRepositoryPort;
 import com.conciliacion.bancaria.domain.exception.RecursoNoEncontradoException;
 import com.conciliacion.bancaria.domain.model.Conciliacion;
 import com.conciliacion.bancaria.domain.model.PropuestaAgente;
@@ -24,18 +26,25 @@ public class PropuestaAgenteUseCaseImpl implements PropuestaAgenteUseCase {
     private final ConciliacionRepositoryPort conciliacionRepo;
     private final PartidaRepositoryPort partidaRepo;
     private final CierreUseCase cierreUseCase;
+    private final CuentaRepositoryPort cuentaRepo;
+    private final ConciliacionUseCase conciliacionUseCase;
 
     @Override
     @Transactional(readOnly = true)
-    public List<PropuestaAgente> listar(Long idConciliacion, Long empresaId) {
+    public List<PropuestaAgente> listar(Long idConciliacion, Long empresaId, Long idUsuario) {
         conciliacion(idConciliacion, empresaId);
-        return propuestaRepo.buscarPorConciliacion(idConciliacion);
+        return propuestaRepo.buscarPorConciliacion(idConciliacion).stream()
+                .filter(p -> Objects.equals(p.getIdUsuarioCreador(), idUsuario))
+                .toList();
     }
 
     @Override
     @Transactional
     public PropuestaAgente confirmar(Long idPropuesta, int version, Long empresaId, Long idUsuario) {
-        PropuestaAgente propuesta = pendiente(idPropuesta, version, empresaId);
+        PropuestaAgente propuesta = pendiente(idPropuesta, version, empresaId, idUsuario);
+        if (PropuestaAgente.CREAR_CONCILIACION.equals(propuesta.getTipo())) {
+            return crear(propuesta, empresaId, idUsuario);
+        }
         Conciliacion conciliacion = conciliacion(propuesta.getIdConciliacion(), empresaId);
 
         boolean vigente;
@@ -64,15 +73,32 @@ public class PropuestaAgenteUseCaseImpl implements PropuestaAgenteUseCase {
         return aplicada;
     }
 
+    private PropuestaAgente crear(PropuestaAgente propuesta, Long empresaId, Long idUsuario) {
+        try {
+            HerramientasAgente.exigirCuentaLibre(cuentaRepo, conciliacionRepo, empresaId,
+                    propuesta.getIdCuenta(), propuesta.getPeriodoDestino());
+        } catch (IllegalArgumentException | IllegalStateException | RecursoNoEncontradoException e) {
+            return decidir(propuesta, PropuestaAgente.OBSOLETA, idUsuario);
+        }
+        PropuestaAgente aplicada = decidir(propuesta, PropuestaAgente.APLICADA, idUsuario);
+        Conciliacion nueva = conciliacionUseCase.iniciar(
+                propuesta.getPeriodoDestino(), idUsuario, propuesta.getIdCuenta(), empresaId);
+        propuestaRepo.asignarConciliacion(propuesta.getId(), nueva.getId());
+        return aplicada.withIdConciliacion(nueva.getId());
+    }
+
     @Override
     @Transactional
     public PropuestaAgente rechazar(Long idPropuesta, int version, Long empresaId, Long idUsuario) {
-        return decidir(pendiente(idPropuesta, version, empresaId), PropuestaAgente.RECHAZADA, idUsuario);
+        return decidir(pendiente(idPropuesta, version, empresaId, idUsuario),
+                PropuestaAgente.RECHAZADA, idUsuario);
     }
 
-    private PropuestaAgente pendiente(Long id, int version, Long empresaId) {
+    private PropuestaAgente pendiente(Long id, int version, Long empresaId, Long idUsuario) {
         PropuestaAgente propuesta = propuestaRepo.buscarPorId(id)
                 .filter(p -> Objects.equals(p.getEmpresaId(), empresaId))
+                // La de otra persona se trata como inexistente
+                .filter(p -> Objects.equals(p.getIdUsuarioCreador(), idUsuario))
                 .orElseThrow(() -> new RecursoNoEncontradoException("Propuesta no encontrada: " + id));
         if (!PropuestaAgente.PENDIENTE.equals(propuesta.getEstado()) || propuesta.getVersion() != version) {
             throw yaDecidida();

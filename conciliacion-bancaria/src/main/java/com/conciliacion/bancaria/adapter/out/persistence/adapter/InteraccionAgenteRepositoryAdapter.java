@@ -1,5 +1,10 @@
 package com.conciliacion.bancaria.adapter.out.persistence.adapter;
 
+import com.conciliacion.bancaria.domain.model.AdjuntoAgente;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import com.conciliacion.bancaria.domain.model.InteraccionAgente;
 import com.conciliacion.bancaria.domain.port.out.InteraccionAgentePort;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +19,10 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class InteraccionAgenteRepositoryAdapter implements InteraccionAgentePort {
 
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     private static final RowMapper<InteraccionAgente> FILA = (rs, n) -> InteraccionAgente.builder()
+            .adjuntos(leerAdjuntos(rs.getString("adjuntos")))
             .id(rs.getLong("id"))
             .empresaId(rs.getLong("empresa_id"))
             .idUsuario(rs.getLong("id_usuario"))
@@ -68,9 +76,29 @@ public class InteraccionAgenteRepositoryAdapter implements InteraccionAgentePort
         jdbc.update("""
                 UPDATE agente_interacciones
                 SET respuesta = ?, estado = ?, modelo = ?, tokens_entrada = ?, tokens_salida = ?,
-                    herramientas = ?, propuestas = ?, duracion_ms = ?
+                    herramientas = ?, propuestas = ?, duracion_ms = ?, adjuntos = ?
                 WHERE id = ?""",
                 i.getRespuesta(), i.getEstado(), i.getModelo(), i.getTokensEntrada(), i.getTokensSalida(),
-                Listas.unir(i.getHerramientas()), Listas.unir(i.getPropuestas()), i.getDuracionMs(), i.getId());
+                Listas.unir(i.getHerramientas()), Listas.unir(i.getPropuestas()), i.getDuracionMs(),
+                escribirAdjuntos(i.getAdjuntos()), i.getId());
+    }
+
+    private static List<AdjuntoAgente> leerAdjuntos(String json) {
+        if (json == null) return List.of();
+        try {
+            return JSON.readValue(json, new TypeReference<List<AdjuntoAgente>>() { });
+        } catch (JsonProcessingException e) {
+            return List.of();
+        }
+    }
+
+    private static String escribirAdjuntos(List<AdjuntoAgente> adjuntos) {
+        if (adjuntos == null || adjuntos.isEmpty()) return null;
+        try {
+            String json = JSON.writeValueAsString(adjuntos);
+            return json.length() <= 2000 ? json : null;
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("No se pudieron guardar los adjuntos", e);
+        }
     }
 }

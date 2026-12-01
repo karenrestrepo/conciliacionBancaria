@@ -232,7 +232,7 @@ export class ShellComponent {
   }
 
   canUseAssistant(): boolean {
-    return this.auth.hasRole('CONTADOR', 'FINANZAS', 'ADMIN');
+    return this.auth.hasRole('AUXILIAR', 'CONTADOR', 'FINANZAS', 'ADMIN');
   }
 
   canCreate(): boolean {

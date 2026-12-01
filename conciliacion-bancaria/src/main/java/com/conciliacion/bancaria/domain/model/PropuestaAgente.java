@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Acción que el agente propone. Solo se aplica cuando una persona la confirma en pantalla. */
+/** Acción que el agente propone. Solo se aplica cuando una persona la confirma. */
 @Getter
 @Builder
 @With
@@ -17,6 +17,7 @@ public class PropuestaAgente {
     public static final String CRUZAR = "CRUZAR";
     public static final String GASTO_BANCARIO = "GASTO_BANCARIO";
     public static final String PROXIMO_MES = "PROXIMO_MES";
+    public static final String CREAR_CONCILIACION = "CREAR_CONCILIACION";
 
     public static final String PENDIENTE = "PENDIENTE";
     public static final String APLICADA = "APLICADA";
@@ -26,7 +27,10 @@ public class PropuestaAgente {
 
     private final Long id;
     private final Long empresaId;
+    /** Vacío en una conciliación por crear, hasta que se confirma. */
     private final Long idConciliacion;
+    /** Solo para crear una conciliación; el período va en periodoDestino. */
+    private final Long idCuenta;
     private final String tipo;
     private final Long idOrigen;
     private final List<Long> idsDestino;

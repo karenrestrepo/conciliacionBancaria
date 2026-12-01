@@ -1,5 +1,6 @@
 package com.conciliacion.bancaria.domain.port.in;
 
+import com.conciliacion.bancaria.domain.model.AdjuntoAgente;
 import com.conciliacion.bancaria.domain.model.PropuestaAgente;
 import com.conciliacion.bancaria.shared.Rol;
 
@@ -16,7 +17,8 @@ public interface AgenteUseCase {
     }
 
     record Respuesta(String texto, boolean error, boolean repetido,
-                     List<PropuestaAgente> propuestas, List<String> herramientas) {
+                     List<PropuestaAgente> propuestas, List<String> herramientas,
+                     List<AdjuntoAgente> adjuntos) {
     }
 
     Respuesta conversar(Solicitud solicitud);

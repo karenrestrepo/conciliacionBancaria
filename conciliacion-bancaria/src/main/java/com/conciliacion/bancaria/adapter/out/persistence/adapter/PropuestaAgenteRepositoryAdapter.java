@@ -21,8 +21,9 @@ public class PropuestaAgenteRepositoryAdapter implements PropuestaAgentePort {
 
     private static final String INSERTAR = """
             INSERT INTO agente_propuestas (empresa_id, id_conciliacion, tipo, id_origen, ids_destino,
-                periodo_destino, explicacion, resumen, diferencia, huella, estado, version, id_usuario_creador)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
+                periodo_destino, explicacion, resumen, diferencia, huella, estado, version, id_usuario_creador,
+                id_cuenta)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
 
     private static final RowMapper<PropuestaAgente> FILA = (rs, n) -> {
         Timestamp decision = rs.getTimestamp("ts_decision");
@@ -31,9 +32,10 @@ public class PropuestaAgenteRepositoryAdapter implements PropuestaAgentePort {
         return PropuestaAgente.builder()
                 .id(rs.getLong("id"))
                 .empresaId(rs.getLong("empresa_id"))
-                .idConciliacion(rs.getLong("id_conciliacion"))
+                .idConciliacion(rs.getObject("id_conciliacion") == null ? null : rs.getLong("id_conciliacion"))
+                .idCuenta(rs.getObject("id_cuenta") == null ? null : rs.getLong("id_cuenta"))
                 .tipo(rs.getString("tipo"))
-                .idOrigen(rs.getLong("id_origen"))
+                .idOrigen(rs.getObject("id_origen") == null ? null : rs.getLong("id_origen"))
                 .idsDestino(Listas.numeros(rs.getString("ids_destino")))
                 .periodoDestino(rs.getString("periodo_destino"))
                 .explicacion(rs.getString("explicacion"))
@@ -58,7 +60,8 @@ public class PropuestaAgenteRepositoryAdapter implements PropuestaAgentePort {
             PreparedStatement sentencia = conexion.prepareStatement(INSERTAR, Statement.RETURN_GENERATED_KEYS);
             Object[] valores = {p.getEmpresaId(), p.getIdConciliacion(), p.getTipo(), p.getIdOrigen(),
                     Listas.unir(p.getIdsDestino()), p.getPeriodoDestino(), p.getExplicacion(), p.getResumen(),
-                    p.getDiferencia(), p.getHuella(), p.getEstado(), p.getVersion(), p.getIdUsuarioCreador()};
+                    p.getDiferencia(), p.getHuella(), p.getEstado(), p.getVersion(), p.getIdUsuarioCreador(),
+                    p.getIdCuenta()};
             for (int i = 0; i < valores.length; i++) {
                 sentencia.setObject(i + 1, valores[i]);
             }
@@ -76,6 +79,20 @@ public class PropuestaAgenteRepositoryAdapter implements PropuestaAgentePort {
     public List<PropuestaAgente> buscarPorConciliacion(Long idConciliacion) {
         return jdbc.query("SELECT * FROM agente_propuestas WHERE id_conciliacion = ? ORDER BY id",
                 FILA, idConciliacion);
+    }
+
+    @Override
+    public Optional<PropuestaAgente> buscarCreacionPendiente(Long empresaId, Long idUsuario, String huella) {
+        return jdbc.query("""
+                SELECT * FROM agente_propuestas
+                WHERE empresa_id = ? AND id_usuario_creador = ? AND tipo = 'CREAR_CONCILIACION'
+                    AND estado = 'PENDIENTE' AND huella = ?""",
+                FILA, empresaId, idUsuario, huella).stream().findFirst();
+    }
+
+    @Override
+    public void asignarConciliacion(Long idPropuesta, Long idConciliacion) {
+        jdbc.update("UPDATE agente_propuestas SET id_conciliacion = ? WHERE id = ?", idConciliacion, idPropuesta);
     }
 
     @Override

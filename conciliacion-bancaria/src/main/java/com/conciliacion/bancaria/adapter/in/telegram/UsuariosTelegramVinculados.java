@@ -1,0 +1,30 @@
+package com.conciliacion.bancaria.adapter.in.telegram;
+
+import com.conciliacion.bancaria.adapter.out.persistence.repository.UsuarioJpaRepository;
+import com.conciliacion.bancaria.domain.port.in.VinculacionTelegramUseCase;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+/**
+ * La persona detrás de un Telegram. La empresa y el rol se leen de la base en cada mensaje:
+ * desactivar el usuario o desvincularlo corta el acceso.
+ */
+@Component
+@RequiredArgsConstructor
+public class UsuariosTelegramVinculados implements UsuariosTelegram {
+
+    private final VinculacionTelegramUseCase vinculacion;
+    private final UsuarioJpaRepository usuarioRepo;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Persona> buscar(long idTelegram) {
+        return vinculacion.usuarioDe(idTelegram)
+                .flatMap(usuarioRepo::findById)
+                .filter(u -> Boolean.TRUE.equals(u.getActivo()) && u.getEmpresa() != null)
+                .map(u -> new Persona(u.getEmpresa().getId(), u.getId(), u.getRol()));
+    }
+}

@@ -13,6 +13,11 @@ public interface PropuestaAgentePort {
 
     List<PropuestaAgente> buscarPorConciliacion(Long idConciliacion);
 
+    Optional<PropuestaAgente> buscarCreacionPendiente(Long empresaId, Long idUsuario, String huella);
+
+    /** Enlaza la propuesta de creación con la conciliación que resultó. */
+    void asignarConciliacion(Long idPropuesta, Long idConciliacion);
+
     /**
      * Cambia el estado solo si sigue pendiente y en esa versión.
      * Devuelve false si otra decisión llegó antes.

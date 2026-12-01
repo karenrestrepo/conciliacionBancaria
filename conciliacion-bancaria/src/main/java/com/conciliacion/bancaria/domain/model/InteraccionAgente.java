@@ -32,4 +32,5 @@ public class InteraccionAgente {
     private final List<String> herramientas;
     private final List<Long> propuestas;
     private final long duracionMs;
+    private final List<AdjuntoAgente> adjuntos;
 }

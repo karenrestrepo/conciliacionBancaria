@@ -6,6 +6,8 @@ import com.conciliacion.bancaria.domain.exception.RecursoNoEncontradoException;
 import com.conciliacion.bancaria.domain.model.*;
 import com.conciliacion.bancaria.domain.port.in.AgenteUseCase;
 import com.conciliacion.bancaria.domain.port.in.CierreUseCase;
+import com.conciliacion.bancaria.domain.port.in.ConciliacionUseCase;
+import com.conciliacion.bancaria.domain.port.in.ReportePendientesUseCase;
 import com.conciliacion.bancaria.domain.port.out.*;
 import com.conciliacion.bancaria.shared.EstadoConciliacion;
 import com.conciliacion.bancaria.shared.Rol;
@@ -49,8 +51,22 @@ class AgenteTest {
         partidas.add(partida(2L, "CONTABLE", "100000"));
         partidas.add(partida(3L, "CONTABLE", "200000"));
         when(partidaRepo.buscarPorConciliacion(10L)).thenAnswer(i -> List.copyOf(partidas));
-        herramientas = new HerramientasAgente(conciliacionRepo, partidaRepo, propuestas);
-        decisiones = new PropuestaAgenteUseCaseImpl(propuestas, conciliacionRepo, partidaRepo, cierre);
+        herramientas = new HerramientasAgente(conciliacionRepo, partidaRepo, propuestas,
+                mock(CuentaRepositoryPort.class), mock(ReportePendientesUseCase.class));
+        decisiones = new PropuestaAgenteUseCaseImpl(propuestas, conciliacionRepo, partidaRepo, cierre,
+                mock(CuentaRepositoryPort.class), mock(ConciliacionUseCase.class));
+    }
+
+    @Test
+    @DisplayName("la propuesta de una persona no la ve ni la decide otra")
+    void propuestasPorPersona() {
+        PropuestaAgente p = agente(simulado()).conversar(solicitud("m1", "Proponme un cruce", Rol.CONTADOR))
+                .propuestas().get(0);
+
+        assertThat(decisiones.listar(10L, EMPRESA, USUARIO + 1)).isEmpty();
+        assertThat(decisiones.listar(10L, EMPRESA, USUARIO)).hasSize(1);
+        assertThatThrownBy(() -> decisiones.confirmar(p.getId(), 1, EMPRESA, USUARIO + 1))
+                .isInstanceOf(RecursoNoEncontradoException.class);
     }
 
     @Test
@@ -308,7 +324,7 @@ class AgenteTest {
         return new AgenteUseCase.Solicitud(EMPRESA, USUARIO, rol, idMensaje, mensaje, 10L, List.of());
     }
 
-    private static class PropuestasEnMemoria implements PropuestaAgentePort {
+    static class PropuestasEnMemoria implements PropuestaAgentePort {
         final Map<Long, PropuestaAgente> datos = new LinkedHashMap<>();
 
         public PropuestaAgente guardar(PropuestaAgente p) {
@@ -322,7 +338,17 @@ class AgenteTest {
         }
 
         public List<PropuestaAgente> buscarPorConciliacion(Long idConciliacion) {
-            return datos.values().stream().filter(p -> p.getIdConciliacion().equals(idConciliacion)).toList();
+            return datos.values().stream().filter(p -> idConciliacion.equals(p.getIdConciliacion())).toList();
+        }
+
+        public Optional<PropuestaAgente> buscarCreacionPendiente(Long empresaId, Long idUsuario, String huella) {
+            return datos.values().stream().filter(p -> "PENDIENTE".equals(p.getEstado())
+                    && "CREAR_CONCILIACION".equals(p.getTipo()) && empresaId.equals(p.getEmpresaId())
+                    && huella.equals(p.getHuella())).findFirst();
+        }
+
+        public void asignarConciliacion(Long idPropuesta, Long idConciliacion) {
+            datos.put(idPropuesta, datos.get(idPropuesta).withIdConciliacion(idConciliacion));
         }
 
         public boolean decidir(Long id, int version, String estado, Long idUsuario) {
@@ -333,7 +359,7 @@ class AgenteTest {
         }
     }
 
-    private static class InteraccionesEnMemoria implements InteraccionAgentePort {
+    static class InteraccionesEnMemoria implements InteraccionAgentePort {
         final Map<String, InteraccionAgente> datos = new HashMap<>();
 
         public Optional<InteraccionAgente> reservar(InteraccionAgente nueva) {

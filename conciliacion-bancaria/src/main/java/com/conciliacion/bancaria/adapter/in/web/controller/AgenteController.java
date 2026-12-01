@@ -6,12 +6,21 @@ import com.conciliacion.bancaria.adapter.in.web.dto.DecisionPropuestaRequest;
 import com.conciliacion.bancaria.adapter.out.persistence.repository.UsuarioJpaRepository;
 import com.conciliacion.bancaria.domain.exception.RecursoNoEncontradoException;
 import com.conciliacion.bancaria.domain.model.PropuestaAgente;
+import com.conciliacion.bancaria.domain.exception.CsvValidationException;
+import com.conciliacion.bancaria.domain.model.ArchivoGenerado;
+import com.conciliacion.bancaria.domain.model.FiltrosReporte;
+import com.conciliacion.bancaria.domain.port.in.ArchivoChatUseCase;
+import com.conciliacion.bancaria.domain.port.in.ReportePendientesUseCase;
 import com.conciliacion.bancaria.domain.port.in.AgenteUseCase;
 import com.conciliacion.bancaria.domain.port.in.PropuestaAgenteUseCase;
 import com.conciliacion.bancaria.shared.Rol;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,9 +36,11 @@ public class AgenteController {
     private final AgenteUseCase agenteUseCase;
     private final PropuestaAgenteUseCase propuestaUseCase;
     private final UsuarioJpaRepository usuarioRepo;
+    private final ArchivoChatUseCase archivoUseCase;
+    private final ReportePendientesUseCase reporteUseCase;
 
     @PostMapping("/mensajes")
-    @PreAuthorize("hasAnyRole('CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
     public ResponseEntity<ApiResponse<AgenteUseCase.Respuesta>> conversar(
             @Valid @RequestBody AgenteMensajeRequest request,
             @AuthenticationPrincipal String email) {
@@ -45,9 +56,11 @@ public class AgenteController {
     }
 
     @GetMapping("/conciliaciones/{idConciliacion}/propuestas")
-    @PreAuthorize("hasAnyRole('CONTADOR','FINANZAS','ADMIN')")
-    public ResponseEntity<ApiResponse<List<PropuestaAgente>>> propuestas(@PathVariable Long idConciliacion) {
-        return ResponseEntity.ok(ApiResponse.ok(propuestaUseCase.listar(idConciliacion, empresaIdActual())));
+    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    public ResponseEntity<ApiResponse<List<PropuestaAgente>>> propuestas(
+            @PathVariable Long idConciliacion, @AuthenticationPrincipal String email) {
+        return ResponseEntity.ok(ApiResponse.ok(propuestaUseCase.listar(
+                idConciliacion, empresaIdActual(), idUsuario(email))));
     }
 
     @PostMapping("/propuestas/{id}/confirmar")
@@ -58,7 +71,7 @@ public class AgenteController {
         PropuestaAgente propuesta = propuestaUseCase.confirmar(
                 id, request.getVersion(), empresaIdActual(), idUsuario(email));
         String mensaje = PropuestaAgente.OBSOLETA.equals(propuesta.getEstado())
-                ? "Las partidas cambiaron: la propuesta no se aplicó" : "Propuesta aplicada";
+                ? "Los datos cambiaron: la propuesta no se aplicó" : "Propuesta aplicada";
         return ResponseEntity.ok(ApiResponse.ok(mensaje, propuesta));
     }
 
@@ -69,6 +82,55 @@ public class AgenteController {
             @AuthenticationPrincipal String email) {
         return ResponseEntity.ok(ApiResponse.ok("Propuesta rechazada", propuestaUseCase.rechazar(
                 id, request.getVersion(), empresaIdActual(), idUsuario(email))));
+    }
+
+    // ── Archivos del chat ────────────────────────────────────────────────────
+
+    @PostMapping("/conciliaciones/{idConciliacion}/archivos")
+    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    public ResponseEntity<ApiResponse<ArchivoChatUseCase.Resultado>> cargarArchivo(
+            @PathVariable Long idConciliacion, @RequestParam("tipo") ArchivoChatUseCase.Tipo tipo,
+            @RequestParam("archivo") MultipartFile archivo, @AuthenticationPrincipal String email) {
+        try {
+            return ResponseEntity.ok(ApiResponse.ok(archivoUseCase.cargar(
+                    persona(email), idConciliacion, tipo, archivo.getBytes())));
+        } catch (IOException e) {
+            throw new CsvValidationException("No se pudo leer el archivo subido");
+        }
+    }
+
+    @PostMapping("/archivos/{token}/confirmar")
+    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    public ResponseEntity<ApiResponse<ArchivoChatUseCase.Resultado>> confirmarArchivo(
+            @PathVariable String token, @AuthenticationPrincipal String email) {
+        return ResponseEntity.ok(ApiResponse.ok(archivoUseCase.confirmar(persona(email), token)));
+    }
+
+    @PostMapping("/archivos/{token}/descartar")
+    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    public ResponseEntity<ApiResponse<String>> descartarArchivo(
+            @PathVariable String token, @AuthenticationPrincipal String email) {
+        archivoUseCase.descartar(persona(email), token);
+        return ResponseEntity.ok(ApiResponse.ok("Lectura descartada", token));
+    }
+
+    @GetMapping("/conciliaciones/{idConciliacion}/pendientes.pdf")
+    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    public ResponseEntity<byte[]> pdfPendientes(
+            @PathVariable Long idConciliacion,
+            @RequestParam(required = false) String origen,
+            @RequestParam(required = false) String tipoMovimiento,
+            @RequestParam(defaultValue = "false") boolean incluirAnteriores) {
+        ArchivoGenerado archivo = reporteUseCase.generar(idConciliacion, empresaIdActual(),
+                new FiltrosReporte(origen, tipoMovimiento, incluirAnteriores));
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + archivo.nombre() + "\"")
+                .body(archivo.contenido());
+    }
+
+    private ArchivoChatUseCase.Persona persona(String email) {
+        return new ArchivoChatUseCase.Persona(empresaIdActual(), idUsuario(email), rolActual());
     }
 
     private Long idUsuario(String email) {
