@@ -397,3 +397,30 @@ export interface ResultadoAuxiliar {
   lectura: unknown;
   resumen: ResumenCargaAuxiliar | null;
 }
+
+export interface PropuestaAgente {
+  id: number;
+  idConciliacion: number;
+  tipo: 'CRUZAR' | 'GASTO_BANCARIO' | 'PROXIMO_MES';
+  periodoDestino?: string | null;
+  explicacion?: string;
+  resumen: string;
+  diferencia?: number | null;
+  estado: 'PENDIENTE' | 'APLICADA' | 'RECHAZADA' | 'OBSOLETA';
+  version: number;
+}
+
+export interface RespuestaAgente {
+  texto: string;
+  error: boolean;
+  repetido: boolean;
+  propuestas: PropuestaAgente[];
+  herramientas: string[];
+}
+
+export interface SolicitudAgente {
+  idMensaje: string;
+  mensaje: string;
+  idConciliacion: number | null;
+  historial: { rol: 'usuario' | 'asistente'; texto: string }[];
+}

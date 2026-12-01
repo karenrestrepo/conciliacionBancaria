@@ -80,6 +80,11 @@ public class MovimientoRepositoryAdapter implements MovimientoRepositoryPort {
     }
 
     @Override
+    public java.math.BigDecimal sumSinteticosCruzadosPorTipo(Long idConciliacion, String tipo) {
+        return bancarioRepo.sumSinteticosCruzadosPorTipo(idConciliacion, tipo);
+    }
+
+    @Override
     public int actualizarMontoSintetico(Long idConciliacion, String tipo,
                                         java.math.BigDecimal monto) {
         return bancarioRepo.actualizarMontoSintetico(idConciliacion, tipo, monto);

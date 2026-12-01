@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Conciliacion } from '../../core/models';
@@ -18,7 +19,7 @@ import { Conciliacion } from '../../core/models';
   imports: [
     CommonModule, RouterModule, MatCardModule, MatTableModule,
     MatIconModule, MatButtonModule, MatChipsModule,
-    MatProgressSpinnerModule, MatTooltipModule
+    MatProgressSpinnerModule, MatTooltipModule, MatDialogModule
   ],
   template: `
     <div class="page-container">
@@ -33,28 +34,6 @@ import { Conciliacion } from '../../core/models';
           Nueva Conciliación
         </button>
       </div>
-
-      <mat-card class="anular-panel" *ngIf="porAnular">
-        <h2>Anular la conciliación de {{ porAnular.periodo }} — {{ porAnular.nombreBanco }}</h2>
-        <p>
-          Quedará como historial de solo consulta y el período se liberará para crear otra.
-          No se puede deshacer.
-          <strong *ngIf="porAnular.estado === 'CERRADA'">Esta conciliación ya está cerrada.</strong>
-        </p>
-        <label for="motivo-anulacion">Motivo (obligatorio)</label>
-        <textarea id="motivo-anulacion" rows="2" maxlength="500" [value]="motivo"
-                  (input)="motivo = $any($event.target).value"></textarea>
-        <p class="anular-error" role="alert" *ngIf="errorAnulacion">{{ errorAnulacion }}</p>
-        <div class="anular-acciones">
-          <button mat-stroked-button type="button" (click)="cancelarAnulacion()" [disabled]="anulando">
-            Cancelar
-          </button>
-          <button mat-flat-button type="button" class="anular-btn" (click)="confirmarAnulacion()"
-                  [disabled]="anulando || !motivo.trim()">
-            {{ anulando ? 'Anulando...' : 'Anular conciliación' }}
-          </button>
-        </div>
-      </mat-card>
 
       <mat-card class="table-card">
         <div *ngIf="loading" class="loading-container">
@@ -159,6 +138,31 @@ import { Conciliacion } from '../../core/models';
         </table>
       </mat-card>
     </div>
+    <ng-template #anularDialog>
+      <div class="anular-dialogo" *ngIf="porAnular">
+        <h2 mat-dialog-title>Anular la conciliación de {{ porAnular.periodo }} — {{ porAnular.nombreBanco }}</h2>
+        <mat-dialog-content>
+          <p>
+            Quedará como historial de solo consulta y el período se liberará para crear otra.
+            No se puede deshacer.
+            <strong *ngIf="porAnular.estado === 'CERRADA'">Esta conciliación ya está cerrada.</strong>
+          </p>
+          <label for="motivo-anulacion">Motivo (obligatorio)</label>
+          <textarea id="motivo-anulacion" rows="3" maxlength="500" cdkFocusInitial [value]="motivo"
+                    (input)="motivo = $any($event.target).value"></textarea>
+          <p class="anular-error" role="alert" *ngIf="errorAnulacion">{{ errorAnulacion }}</p>
+        </mat-dialog-content>
+        <mat-dialog-actions align="end">
+          <button mat-stroked-button type="button" (click)="cancelarAnulacion()" [disabled]="anulando">
+            Cancelar
+          </button>
+          <button mat-flat-button type="button" class="anular-btn" (click)="confirmarAnulacion()"
+                  [disabled]="anulando || !motivo.trim()">
+            {{ anulando ? 'Anulando...' : 'Anular conciliación' }}
+          </button>
+        </mat-dialog-actions>
+      </div>
+    </ng-template>
   `,
   styles: [`
     .page-container { padding: 32px; max-width: 1200px; }
@@ -256,15 +260,14 @@ import { Conciliacion } from '../../core/models';
     .estado-cerrada { background: #dcfce7; color: #166534; }
     .estado-anulada { background: #fee2e2; color: #991b1b; }
 
-    .anular-panel { padding: 20px; margin-bottom: 20px; border-radius: 10px !important; }
-    .anular-panel h2 { font-size: 17px; margin: 0 0 8px; color: #1a2332; }
-    .anular-panel p, .anular-panel label { font-size: 14px; color: #4b5563; }
-    .anular-panel textarea {
+    .anular-dialogo h2 { font-size: 17px; color: #1a2332; }
+    .anular-dialogo p, .anular-dialogo label { font-size: 14px; color: #4b5563; }
+    .anular-dialogo textarea {
       width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px;
-      border: 1px solid #cbd5e1; border-radius: 8px; font: inherit;
+      border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: vertical;
     }
     .anular-error { color: #b91c1c !important; }
-    .anular-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+    .anular-dialogo mat-dialog-actions { gap: 10px; padding: 12px 24px 20px; }
     .anular-btn:not([disabled]) { background: #b91c1c !important; color: #fff !important; }
 
     .diff-cero { color: #22c55e; font-weight: 600; }
@@ -286,7 +289,10 @@ export class ConciliacionesComponent implements OnInit {
   anulando = false;
   errorAnulacion = '';
 
-  constructor(private api: ApiService, public auth: AuthService) {}
+  @ViewChild('anularDialog') anularDialog!: TemplateRef<unknown>;
+  private dialogRef: MatDialogRef<unknown> | null = null;
+
+  constructor(private api: ApiService, public auth: AuthService, private dialog: MatDialog) {}
 
   ngOnInit(): void {
     this.cargar();
@@ -310,9 +316,13 @@ export class ConciliacionesComponent implements OnInit {
     this.porAnular = conciliacion;
     this.motivo = '';
     this.errorAnulacion = '';
+    this.dialogRef = this.dialog.open(this.anularDialog, { width: '480px', maxWidth: '92vw' });
+    this.dialogRef.afterClosed().subscribe(() => this.porAnular = null);
   }
 
   cancelarAnulacion(): void {
+    this.dialogRef?.close();
+    this.dialogRef = null;
     this.porAnular = null;
   }
 
@@ -320,14 +330,17 @@ export class ConciliacionesComponent implements OnInit {
     if (!this.porAnular || !this.motivo.trim() || this.anulando) return;
     this.anulando = true;
     this.errorAnulacion = '';
+    // Mientras se guarda, la ventana no se cierra con Esc ni con clic afuera.
+    if (this.dialogRef) this.dialogRef.disableClose = true;
     this.api.anularConciliacion(this.porAnular.id, this.motivo.trim()).subscribe({
       next: () => {
         this.anulando = false;
-        this.porAnular = null;
+        this.cancelarAnulacion();
         this.cargar();
       },
       error: err => {
         this.anulando = false;
+        if (this.dialogRef) this.dialogRef.disableClose = false;
         this.errorAnulacion = err.error?.message ?? 'No se pudo anular la conciliación';
       }
     });

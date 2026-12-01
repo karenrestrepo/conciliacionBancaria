@@ -512,6 +512,15 @@ private arrastrarForms: Record<number, FormGroup> = {};
     this.actualizarGastos();
   }
 
+  /** Vuelve a pedir las partidas sin mostrar la pantalla de carga. */
+  private refrescarPartidas(): void {
+    this.api.listarPartidas(this.idConciliacion).subscribe({
+      next: res => { this.partidas = res.data; },
+      error: () => this.snackBar.open('No se pudo actualizar la lista. Recargue la página.', 'Cerrar',
+        { duration: 4000 })
+    });
+  }
+
   actualizarGastos(): void {
     this.api.listarGastosAgrupadosConciliacion(this.idConciliacion).subscribe({
       next: res => {
@@ -594,6 +603,8 @@ private arrastrarForms: Record<number, FormGroup> = {};
         this.guardando = false;
         this.guardandoOrigen = null;
         this.guardandoTipo = null;
+        // El agrupado lo crea o actualiza el servidor y no viene en esta respuesta.
+        this.refrescarPartidas();
         this.actualizarGastos();
         this.snackBar.open('Marcado como gasto bancario y configuración guardada', 'Cerrar',
           { duration: 3500, panelClass: 'snack-success' });

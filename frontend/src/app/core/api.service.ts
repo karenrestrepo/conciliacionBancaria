@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
-import { ApiResponse, Banco, Cuenta, TipoCuenta, Conciliacion, Sugerencia, JobStatus, ResumenCargaAuxiliar, MetricasResumen, ConfiguracionExtracto, ConfiguracionExtractoDetalle, PruebaConfiguracionResultado, GastoBancario, MovimientoAgrupado, UsuarioResponse, UsuarioCreateRequest, UsuarioUpdateRequest, Permiso, RolUsuario, LecturaExtracto, ResultadoLectura, ResultadoAuxiliar } from './models';
+import { ApiResponse, Banco, Cuenta, TipoCuenta, Conciliacion, Sugerencia, JobStatus, ResumenCargaAuxiliar, MetricasResumen, ConfiguracionExtracto, ConfiguracionExtractoDetalle, PruebaConfiguracionResultado, GastoBancario, MovimientoAgrupado, UsuarioResponse, UsuarioCreateRequest, UsuarioUpdateRequest, Permiso, RolUsuario, LecturaExtracto, ResultadoLectura, ResultadoAuxiliar, PropuestaAgente, RespuestaAgente, SolicitudAgente } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -23,6 +23,22 @@ export class ApiService {
   crearConciliacion(periodo: string, idCuenta: number): Observable<ApiResponse<Conciliacion>> {
     return this.http.post<ApiResponse<Conciliacion>>(
       `${this.API}/conciliaciones`, { periodo, idCuenta }, { headers: this.headers() });
+  }
+
+  // Asistente
+  enviarMensajeAgente(solicitud: SolicitudAgente): Observable<ApiResponse<RespuestaAgente>> {
+    return this.http.post<ApiResponse<RespuestaAgente>>(
+      `${this.API}/agente/mensajes`, solicitud, { headers: this.headers() });
+  }
+
+  listarPropuestasAgente(idConciliacion: number): Observable<ApiResponse<PropuestaAgente[]>> {
+    return this.http.get<ApiResponse<PropuestaAgente[]>>(
+      `${this.API}/agente/conciliaciones/${idConciliacion}/propuestas`, { headers: this.headers() });
+  }
+
+  decidirPropuestaAgente(id: number, decision: 'confirmar' | 'rechazar', version: number): Observable<ApiResponse<PropuestaAgente>> {
+    return this.http.post<ApiResponse<PropuestaAgente>>(
+      `${this.API}/agente/propuestas/${id}/${decision}`, { version }, { headers: this.headers() });
   }
 
   // Bancos

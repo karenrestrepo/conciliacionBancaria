@@ -1,0 +1,266 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
+import { Conciliacion, PropuestaAgente, SolicitudAgente } from '../../core/models';
+
+interface Mensaje {
+  rol: 'usuario' | 'asistente';
+  texto: string;
+  error?: boolean;
+}
+
+@Component({
+  selector: 'app-asistente',
+  standalone: true,
+  imports: [CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  template: `
+    <div class="page-container">
+      <h1 class="page-title">Asistente</h1>
+      <p class="page-subtitle">
+        Consulta tus conciliaciones y pide propuestas. Nada cambia hasta que tú lo confirmes.
+      </p>
+
+      <div class="selector">
+        <label for="conciliacion">Conciliación</label>
+        <select id="conciliacion" [disabled]="enviando" (change)="elegir($any($event.target).value)">
+          <option value="" [selected]="idConciliacion === null">Sin elegir</option>
+          <option *ngFor="let c of conciliaciones" [value]="c.id" [selected]="c.id === idConciliacion">
+            {{ c.periodo }} — {{ c.nombreBanco }} {{ c.numeroCuenta }} ({{ etiquetaEstado(c.estado) }})
+          </option>
+        </select>
+        <a mat-stroked-button *ngIf="idConciliacion" [routerLink]="['/partidas', idConciliacion]">Ver partidas</a>
+      </div>
+
+      <mat-card class="conversacion" aria-live="polite">
+        <div class="vacio" *ngIf="mensajes.length === 0">
+          <p>Puedes empezar con una de estas preguntas:</p>
+          <button mat-stroked-button type="button" *ngFor="let s of sugeridas" (click)="enviar(s)"
+                  [disabled]="enviando">{{ s }}</button>
+        </div>
+        <div *ngFor="let m of mensajes" class="mensaje" [ngClass]="m.rol" [class.con-error]="m.error">
+          <span class="autor">{{ m.rol === 'usuario' ? 'Tú' : 'Asistente' }}</span>
+          <p>{{ m.texto }}</p>
+        </div>
+        <div class="pensando" *ngIf="enviando">
+          <mat-spinner diameter="20"></mat-spinner> Consultando...
+        </div>
+        <button mat-stroked-button type="button" class="reintentar" *ngIf="fallido && !enviando"
+                (click)="reintentar()">Reintentar</button>
+      </mat-card>
+
+      <form class="entrada" (submit)="$event.preventDefault(); enviar(borrador)">
+        <textarea rows="2" maxlength="2000" aria-label="Mensaje para el asistente"
+                  placeholder="Escribe tu pregunta" [value]="borrador"
+                  (input)="borrador = $any($event.target).value"
+                  (keydown.enter)="alPulsarEnter($any($event))"></textarea>
+        <button mat-flat-button type="submit" class="action-btn" [disabled]="enviando || !borrador.trim()">
+          <mat-icon>send</mat-icon> Enviar
+        </button>
+      </form>
+
+      <section *ngIf="propuestas.length > 0">
+        <h2>Propuestas</h2>
+        <p class="aviso-error" role="alert" *ngIf="errorDecision">{{ errorDecision }}</p>
+        <mat-card *ngFor="let p of propuestas" class="propuesta">
+          <div class="propuesta-titulo">
+            <strong>{{ titulo(p) }}</strong>
+            <span class="estado" [ngClass]="p.estado.toLowerCase()">{{ etiquetaPropuesta(p.estado) }}</span>
+          </div>
+          <pre>{{ p.resumen }}</pre>
+          <p *ngIf="p.explicacion">{{ p.explicacion }}</p>
+          <p class="diferencia" *ngIf="p.diferencia">
+            Los valores no coinciden: quedará una diferencia de
+            {{ valorAbsoluto(p.diferencia) | currency:'COP':'symbol':'1.0-2' }} como nueva partida pendiente.
+          </p>
+          <p *ngIf="p.tipo === 'GASTO_BANCARIO' && p.estado === 'PENDIENTE'">
+            Al confirmar, la descripción se recordará como gasto bancario de esta cuenta.
+          </p>
+          <div class="acciones" *ngIf="p.estado === 'PENDIENTE' && puedeDecidir()">
+            <button mat-stroked-button type="button" (click)="decidir(p, 'rechazar')"
+                    [disabled]="decidiendo !== null">Rechazar</button>
+            <button mat-flat-button type="button" class="action-btn" (click)="decidir(p, 'confirmar')"
+                    [disabled]="decidiendo !== null">Confirmar</button>
+          </div>
+        </mat-card>
+      </section>
+    </div>
+  `,
+  styles: [`
+    .page-container { padding: 32px; max-width: 900px; }
+    .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
+    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0 0 20px; }
+    .selector { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .selector label { font-size: 14px; font-weight: 500; }
+    .selector select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; max-width: 100%; }
+    .conversacion { padding: 16px; max-height: 50vh; overflow-y: auto; gap: 10px; border-radius: 10px !important; }
+    .vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: #6b7a8d; }
+    .mensaje { padding: 10px 14px; border-radius: 10px; max-width: 85%; }
+    .mensaje p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+    .mensaje.usuario { background: #e8f0fe; align-self: flex-end; }
+    .mensaje.asistente { background: #f1f5f9; align-self: flex-start; }
+    .mensaje.con-error { background: #fee2e2; }
+    .autor { font-size: 11px; font-weight: 600; color: #6b7a8d; }
+    .pensando { display: flex; align-items: center; gap: 8px; color: #6b7a8d; font-size: 13px; }
+    .reintentar { align-self: flex-start; }
+    .entrada { display: flex; gap: 10px; margin-top: 12px; align-items: stretch; }
+    .entrada textarea { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: vertical; }
+    .action-btn:not([disabled]) { background: #1a2332 !important; color: #fff !important; }
+    h2 { font-size: 18px; color: #1a2332; margin: 24px 0 10px; }
+    .propuesta { padding: 16px; margin-bottom: 12px; border-radius: 10px !important; }
+    .propuesta-titulo { display: flex; justify-content: space-between; gap: 12px; }
+    .propuesta pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f8fafc; padding: 10px; border-radius: 8px; font-size: 12px; }
+    .propuesta p { font-size: 14px; margin: 4px 0; }
+    .diferencia { color: #92400e; }
+    .estado { font-size: 12px; padding: 2px 10px; border-radius: 20px; background: #f1f5f9; }
+    .estado.pendiente { background: #fef3c7; color: #92400e; }
+    .estado.aplicada { background: #dcfce7; color: #166534; }
+    .estado.rechazada, .estado.obsoleta { background: #fee2e2; color: #991b1b; }
+    .acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .aviso-error { color: #b91c1c; font-size: 14px; }
+  `]
+})
+export class AsistenteComponent implements OnInit {
+  readonly sugeridas = [
+    '¿Cómo va esta conciliación?',
+    '¿Qué partidas están pendientes?',
+    '¿Qué pendientes coinciden en valor?'
+  ];
+
+  conciliaciones: Conciliacion[] = [];
+  idConciliacion: number | null = null;
+  mensajes: Mensaje[] = [];
+  propuestas: PropuestaAgente[] = [];
+  borrador = '';
+  enviando = false;
+  decidiendo: number | null = null;
+  errorDecision = '';
+  /** Último envío que falló: reintentarlo usa el mismo identificador. */
+  fallido: SolicitudAgente | null = null;
+
+  constructor(private api: ApiService, private auth: AuthService) {}
+
+  ngOnInit(): void {
+    this.api.listarConciliaciones().subscribe({
+      next: res => this.conciliaciones = res.data.filter(c => c.estado !== 'ANULADA')
+    });
+  }
+
+  elegir(valor: string): void {
+    this.idConciliacion = valor ? Number(valor) : null;
+    // Cada conciliación tiene su propia conversación, para no mezclar datos.
+    this.mensajes = [];
+    this.propuestas = [];
+    this.fallido = null;
+    this.errorDecision = '';
+    this.cargarPropuestas();
+  }
+
+  alPulsarEnter(evento: KeyboardEvent): void {
+    if (evento.shiftKey) return;
+    evento.preventDefault();
+    this.enviar(this.borrador);
+  }
+
+  enviar(texto: string): void {
+    const mensaje = texto.trim();
+    if (!mensaje || this.enviando) return;
+    const historial = this.mensajes
+      .filter(m => !m.error)
+      .slice(-6)
+      .map(m => ({ rol: m.rol, texto: m.texto.slice(0, 2000) }));
+    this.mensajes.push({ rol: 'usuario', texto: mensaje });
+    this.borrador = '';
+    this.despachar({
+      idMensaje: crypto.randomUUID(), mensaje, idConciliacion: this.idConciliacion, historial
+    });
+  }
+
+  reintentar(): void {
+    if (this.fallido && !this.enviando) this.despachar(this.fallido);
+  }
+
+  private despachar(solicitud: SolicitudAgente): void {
+    this.enviando = true;
+    this.fallido = null;
+    this.api.enviarMensajeAgente(solicitud).subscribe({
+      next: res => {
+        this.enviando = false;
+        this.mensajes.push({ rol: 'asistente', texto: res.data.texto, error: res.data.error });
+        if (res.data.error) this.fallido = solicitud;
+        this.mezclar(res.data.propuestas);
+      },
+      error: err => {
+        this.enviando = false;
+        this.fallido = solicitud;
+        this.mensajes.push({
+          rol: 'asistente', error: true,
+          texto: err.error?.message ?? 'No se pudo comunicar con el asistente'
+        });
+      }
+    });
+  }
+
+  decidir(propuesta: PropuestaAgente, decision: 'confirmar' | 'rechazar'): void {
+    if (this.decidiendo !== null) return;
+    this.decidiendo = propuesta.id;
+    this.errorDecision = '';
+    this.api.decidirPropuestaAgente(propuesta.id, decision, propuesta.version).subscribe({
+      next: res => {
+        this.decidiendo = null;
+        if (res.data.estado === 'OBSOLETA') this.errorDecision = res.message;
+        this.mezclar([res.data]);
+      },
+      error: err => {
+        this.decidiendo = null;
+        this.errorDecision = err.error?.message ?? 'No se pudo guardar la decisión';
+        this.cargarPropuestas();
+      }
+    });
+  }
+
+  private cargarPropuestas(): void {
+    const id = this.idConciliacion;
+    if (id === null) return;
+    this.api.listarPropuestasAgente(id).subscribe({
+      next: res => {
+        if (id === this.idConciliacion) this.mezclar(res.data);
+      }
+    });
+  }
+
+  /** Agrega o actualiza por id; las más recientes quedan arriba. */
+  private mezclar(nuevas: PropuestaAgente[]): void {
+    const porId = new Map(this.propuestas.map(p => [p.id, p]));
+    nuevas.forEach(p => porId.set(p.id, p));
+    this.propuestas = Array.from(porId.values()).sort((a, b) => b.id - a.id);
+  }
+
+  puedeDecidir(): boolean {
+    return this.auth.hasRole('CONTADOR', 'ADMIN');
+  }
+
+  titulo(p: PropuestaAgente): string {
+    if (p.tipo === 'CRUZAR') return 'Cruzar partidas';
+    if (p.tipo === 'GASTO_BANCARIO') return 'Marcar como gasto bancario';
+    return `Dejar para ${p.periodoDestino}`;
+  }
+
+  etiquetaPropuesta(estado: PropuestaAgente['estado']): string {
+    return { PENDIENTE: 'Por confirmar', APLICADA: 'Aplicada', RECHAZADA: 'Rechazada', OBSOLETA: 'Desactualizada' }[estado];
+  }
+
+  etiquetaEstado(estado: string): string {
+    const mapa: Record<string, string> = { BORRADOR: 'Borrador', EN_REVISION: 'En revisión', CERRADA: 'Cerrada' };
+    return mapa[estado] ?? estado;
+  }
+
+  valorAbsoluto(valor: number): number {
+    return Math.abs(valor);
+  }
+}

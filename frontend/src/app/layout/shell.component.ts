@@ -54,6 +54,11 @@ import { AuthService } from '../core/auth.service';
             <mat-icon matListItemIcon>add_circle_outline</mat-icon>
             <span matListItemTitle>Nueva Conciliación</span>
           </a>
+          <a mat-list-item routerLink="/asistente" routerLinkActive="active-link"
+             *ngIf="canUseAssistant()">
+            <mat-icon matListItemIcon>forum</mat-icon>
+            <span matListItemTitle>Asistente</span>
+          </a>
           <a mat-list-item routerLink="/bancos" routerLinkActive="active-link"
              *ngIf="canManageBancos()">
             <mat-icon matListItemIcon>account_balance_wallet</mat-icon>
@@ -224,6 +229,10 @@ export class ShellComponent {
 
   getInitial(): string {
     return (this.auth.getEmail() ?? 'U')[0].toUpperCase();
+  }
+
+  canUseAssistant(): boolean {
+    return this.auth.hasRole('CONTADOR', 'FINANZAS', 'ADMIN');
   }
 
   canCreate(): boolean {

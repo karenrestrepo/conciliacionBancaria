@@ -46,6 +46,10 @@ public interface MovimientoBancarioJpaRepository
     java.math.BigDecimal sumAgrupadosPorTipo(@Param("idConciliacion") Long idConciliacion,
                                              @Param("tipo") String tipo);
 
+    @Query("SELECT COALESCE(SUM(m.monto), 0) FROM MovimientoBancarioEntity m WHERE m.idConciliacion = :idConciliacion AND m.descripcion = 'GASTOS BANCARIOS AGRUPADOS' AND m.tipo = :tipo AND m.estadoConciliacion IN ('CONCILIADO', 'SUGERIDO')")
+    java.math.BigDecimal sumSinteticosCruzadosPorTipo(@Param("idConciliacion") Long idConciliacion,
+                                                      @Param("tipo") String tipo);
+
     @Modifying
     @Query("UPDATE MovimientoBancarioEntity m SET m.monto = :monto WHERE m.idConciliacion = :idConciliacion AND m.descripcion = 'GASTOS BANCARIOS AGRUPADOS' AND m.tipo = :tipo AND m.estadoConciliacion = 'PENDIENTE'")
     int actualizarMontoSintetico(@Param("idConciliacion") Long idConciliacion,

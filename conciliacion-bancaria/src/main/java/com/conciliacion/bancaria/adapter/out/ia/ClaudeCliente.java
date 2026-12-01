@@ -52,6 +52,16 @@ class ClaudeCliente {
         return interpretar(enviar(solicitud), modelo, tipo, mensajeSiSeCorta);
     }
 
+    /** Un turno de conversación con herramientas; la respuesta se devuelve completa. */
+    JsonNode conversar(Map<String, Object> solicitud) {
+        exigirClave();
+        JsonNode respuesta = enviar(solicitud);
+        if (respuesta == null) {
+            throw new CsvValidationException("El servicio de IA no devolvió respuesta");
+        }
+        return respuesta;
+    }
+
     private JsonNode enviar(Map<String, Object> solicitud) {
         for (int intento = 0; ; intento++) {
             try {

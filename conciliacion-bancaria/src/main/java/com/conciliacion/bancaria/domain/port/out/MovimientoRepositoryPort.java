@@ -45,6 +45,9 @@ public interface MovimientoRepositoryPort {
     /** Suma de todos los movimientos AGRUPADO reales (excluye el sintético) para un tipo dado. */
     java.math.BigDecimal sumAgrupadosPorTipo(Long idConciliacion, String tipo);
 
+    /** Suma de los agrupados de gastos bancarios que ya se cruzaron (o están sugeridos para cruce). */
+    java.math.BigDecimal sumSinteticosCruzadosPorTipo(Long idConciliacion, String tipo);
+
     /**
      * Actualiza el monto del sintético "GASTOS BANCARIOS AGRUPADOS" PENDIENTE.
      * Retorna el número de filas afectadas (0 si el sintético no existe aún).

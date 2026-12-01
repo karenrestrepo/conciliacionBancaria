@@ -114,8 +114,16 @@ describe('ConciliacionesComponent', () => {
 
   describe('anulación', () => {
     beforeEach(() => fixture.detectChanges());
+    afterEach(() => component.cancelarAnulacion());
 
-    it('envía el motivo, cierra el panel y recarga la lista', () => {
+    it('abre una ventana emergente al pedir la anulación', () => {
+      component.pedirAnulacion(mockConciliaciones[0]);
+      fixture.detectChanges();
+
+      expect(document.querySelector('mat-dialog-container textarea')).not.toBeNull();
+    });
+
+    it('envía el motivo, cierra la ventana y recarga la lista', () => {
       apiSpy.anularConciliacion.and.returnValue(of({ success: true, data: mockConciliaciones[1], message: '', timestamp: '' }));
       component.pedirAnulacion(mockConciliaciones[1]);
       component.motivo = '  Extracto equivocado  ';
@@ -136,7 +144,7 @@ describe('ConciliacionesComponent', () => {
       expect(apiSpy.anularConciliacion).not.toHaveBeenCalled();
     });
 
-    it('si el servidor falla, mantiene el panel y muestra el error', () => {
+    it('si el servidor falla, mantiene la ventana y muestra el error', () => {
       apiSpy.anularConciliacion.and.returnValue(throwError(() => ({ error: { message: 'No permitido' } })));
       component.pedirAnulacion(mockConciliaciones[0]);
       component.motivo = 'motivo';
@@ -145,7 +153,7 @@ describe('ConciliacionesComponent', () => {
       fixture.detectChanges();
 
       expect(component.porAnular).not.toBeNull();
-      expect(fixture.nativeElement.textContent).toContain('No permitido');
+      expect(document.querySelector('mat-dialog-container')?.textContent).toContain('No permitido');
     });
 
     it('el botón solo aparece para quien puede anular', () => {

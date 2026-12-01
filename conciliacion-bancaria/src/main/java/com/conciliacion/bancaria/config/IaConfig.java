@@ -2,6 +2,9 @@ package com.conciliacion.bancaria.config;
 
 import com.conciliacion.bancaria.adapter.out.ia.ClaudeLectorDocumentoAuxiliarAdapter;
 import com.conciliacion.bancaria.adapter.out.ia.ClaudeLectorExtractoAdapter;
+import com.conciliacion.bancaria.adapter.out.ia.ClaudeModeloAgenteAdapter;
+import com.conciliacion.bancaria.adapter.out.ia.ModeloAgenteSimuladoAdapter;
+import com.conciliacion.bancaria.domain.port.out.ModeloAgentePort;
 import com.conciliacion.bancaria.adapter.out.ia.ClaudeMapeadorAuxiliarAdapter;
 import com.conciliacion.bancaria.adapter.out.ia.ClaudeMapeadorExtractoAdapter;
 import com.conciliacion.bancaria.adapter.out.ia.LectorDocumentoSimuladoAdapter;
@@ -84,6 +87,20 @@ public class IaConfig {
             case "simulado" -> new MapeadorExtractoSimuladoAdapter();
             case "claude" -> new ClaudeMapeadorExtractoAdapter(
                     clienteHttp(url), objectMapper, apiKey, modelo, modeloRespaldo);
+            default -> throw proveedorDesconocido(proveedor);
+        };
+    }
+
+    @Bean
+    public ModeloAgentePort modeloAgente(
+            @Value("${app.ia.proveedor:simulado}") String proveedor,
+            @Value("${app.ia.api-key:}") String apiKey,
+            @Value("${app.ia.modelo-agente:claude-haiku-5-5}") String modelo,
+            @Value("${app.ia.url:https://api.anthropic.com}") String url,
+            ObjectMapper objectMapper) {
+        return switch (proveedor) {
+            case "simulado" -> new ModeloAgenteSimuladoAdapter(objectMapper);
+            case "claude" -> new ClaudeModeloAgenteAdapter(clienteHttp(url), objectMapper, apiKey, modelo);
             default -> throw proveedorDesconocido(proveedor);
         };
     }

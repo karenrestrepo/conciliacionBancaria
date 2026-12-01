@@ -22,6 +22,10 @@ import java.util.List;
 
 public class ClosureService {
 
+    public static final String GASTOS_AGRUPADOS = "GASTOS BANCARIOS AGRUPADOS";
+    public static final String MENSAJE_YA_AGRUPADO = "Esta partida ya es el total de los gastos bancarios. "
+            + "Crúcela con el registro del auxiliar o déjela para el próximo mes.";
+
     private final ConciliacionRepositoryPort conciliacionRepo;
     private final PartidaRepositoryPort partidaRepo;
     private final MovimientoRepositoryPort movimientoRepo;
@@ -114,9 +118,13 @@ public class ClosureService {
         return switch (tipo) {
             case "GASTO_BANCARIO" -> {
                 if ("BANCARIO".equals(origen.getTipoOrigen())) {
+                    List<Movimiento> movs = movimientoRepo.buscarBancariosPorIds(List.of(origen.getIdMovimiento()));
+                    // El agrupado ya es la suma de los gastos: marcarlo crearía otro igual sin fin.
+                    if (!movs.isEmpty() && GASTOS_AGRUPADOS.equals(movs.get(0).getDescripcion())) {
+                        throw new IllegalStateException(MENSAJE_YA_AGRUPADO);
+                    }
                     movimientoRepo.actualizarEstadoBancario(origen.getIdMovimiento(), EstadoMovimiento.AGRUPADO);
 
-                    List<Movimiento> movs = movimientoRepo.buscarBancariosPorIds(List.of(origen.getIdMovimiento()));
                     if (!movs.isEmpty()) {
                         Movimiento mov = movs.get(0);
                         Long idCuenta = conciliacionRepo.buscarPorId(idConciliacion)
@@ -278,6 +286,10 @@ public class ClosureService {
         BigDecimal totalReal = movimientoRepo.sumAgrupadosPorTipo(idConciliacion, tipo);
         if (totalReal == null) totalReal = BigDecimal.ZERO;
 
+        // Lo que ya se cruzó con el auxiliar no vuelve a quedar pendiente.
+        BigDecimal cruzado = movimientoRepo.sumSinteticosCruzadosPorTipo(idConciliacion, tipo);
+        if (cruzado != null) totalReal = totalReal.subtract(cruzado).max(BigDecimal.ZERO);
+
         int actualizados = movimientoRepo.actualizarMontoSintetico(idConciliacion, tipo, totalReal);
 
         if (actualizados == 0 && totalReal.compareTo(BigDecimal.ZERO) > 0) {
@@ -285,7 +297,7 @@ public class ClosureService {
             List<Movimiento> guardados = movimientoRepo.guardarBancarios(
                     List.of(Movimiento.builder()
                             .fecha(fecha)
-                            .descripcion("GASTOS BANCARIOS AGRUPADOS")
+                            .descripcion(GASTOS_AGRUPADOS)
                             .monto(totalReal)
                             .tipo(tipo)
                             .estado(EstadoMovimiento.PENDIENTE)
