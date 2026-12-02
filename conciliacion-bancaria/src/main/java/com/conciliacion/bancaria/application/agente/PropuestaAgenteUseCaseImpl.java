@@ -71,6 +71,14 @@ public class PropuestaAgenteUseCaseImpl implements PropuestaAgenteUseCase {
         PropuestaAgente aplicada = decidir(propuesta, PropuestaAgente.APLICADA, idUsuario);
         if (PropuestaAgente.PROXIMO_MES.equals(propuesta.getTipo())) {
             cierreUseCase.arrastrarPartida(propuesta.getIdOrigen(), propuesta.getPeriodoDestino(), idUsuario);
+        } else if (PropuestaAgente.GASTO_BANCARIO.equals(propuesta.getTipo())) {
+            // Una propuesta puede traer varios gastos: cada partida se marca por separado.
+            List<Long> ids = new java.util.ArrayList<>();
+            ids.add(propuesta.getIdOrigen());
+            ids.addAll(propuesta.getIdsDestino());
+            for (Long id : ids) {
+                cierreUseCase.cruzarPartidas(propuesta.getIdConciliacion(), id, List.of(), propuesta.getTipo());
+            }
         } else {
             cierreUseCase.cruzarPartidas(propuesta.getIdConciliacion(), propuesta.getIdOrigen(),
                     propuesta.getIdsDestino(), propuesta.getTipo());

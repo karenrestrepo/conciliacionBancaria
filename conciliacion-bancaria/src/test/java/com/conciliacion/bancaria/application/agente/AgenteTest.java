@@ -307,6 +307,25 @@ class AgenteTest {
         assertThat(datos.toString()).contains("total=1");
     }
 
+    @Test
+    @DisplayName("varios gastos bancarios se proponen juntos y se aplican con una sola confirmación")
+    void variosGastosEnUnaPropuesta() {
+        partidas.clear();
+        List<Object> ids = new ArrayList<>();
+        for (long i = 1; i <= 30; i++) {
+            partidas.add(partida(i, "BANCARIO", "1000"));
+            ids.add((int) i);
+        }
+        var contexto = new HerramientasAgente.Contexto(EMPRESA, USUARIO, Rol.CONTADOR);
+
+        PropuestaAgente p = herramientas.ejecutar(contexto, "proponer_gastos_bancarios",
+                Map.of("id_conciliacion", 10, "ids_partidas", ids, "explicacion", "comisiones")).propuesta();
+        decisiones.confirmar(p.getId(), 1, EMPRESA, USUARIO);
+
+        assertThat(p.getIdsDestino()).hasSize(29);
+        verify(cierre, times(30)).cruzarPartidas(eq(10L), anyLong(), eq(List.of()), eq("GASTO_BANCARIO"));
+    }
+
     // ── Apoyo ────────────────────────────────────────────────────────────────
 
     private PropuestaAgente proponer() {

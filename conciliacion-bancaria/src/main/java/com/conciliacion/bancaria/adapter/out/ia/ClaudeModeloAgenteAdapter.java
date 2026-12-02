@@ -17,7 +17,7 @@ import java.util.Map;
 /** El modelo del agente en la API de Claude. Solo traduce: no ejecuta nada. */
 public class ClaudeModeloAgenteAdapter implements ModeloAgentePort {
 
-    private static final int MAXIMO_TOKENS = 4000;
+    private static final int MAXIMO_TOKENS = 16000;
 
     private final ClaudeCliente cliente;
     private final ObjectMapper objectMapper;

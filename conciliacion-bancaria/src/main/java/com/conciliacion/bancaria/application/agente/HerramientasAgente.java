@@ -82,8 +82,9 @@ public class HerramientasAgente {
                 "Estado y conteo de partidas de una conciliación, con totales de lo pendiente.",
                 esquema(Map.of("id_conciliacion", entero()), List.of("id_conciliacion"))));
         lista.add(new HerramientaAgente("listar_pendientes",
-                "Partidas pendientes de una conciliación. Se puede filtrar por origen o por texto de la descripción.",
-                esquema(Map.of("id_conciliacion", entero(),
+                "Partidas pendientes de una conciliación. Se puede filtrar por origen o por texto de la descripción. "
+                        + "Muestra hasta 60 por llamada; si hay_mas es verdadero, repite con 'desde' para seguir.",
+                esquema(Map.of("id_conciliacion", entero(), "desde", entero(),
                                 "origen", Map.of("type", "string", "enum", List.of("BANCARIO", "CONTABLE")),
                                 "texto", cadena()),
                         List.of("id_conciliacion"))));
@@ -126,6 +127,14 @@ public class HerramientasAgente {
                             + "Requiere confirmación.",
                     esquema(Map.of("id_conciliacion", entero(), "id_partida", entero(), "explicacion", cadena()),
                             List.of("id_conciliacion", "id_partida", "explicacion"))));
+            lista.add(new HerramientaAgente("proponer_gastos_bancarios",
+                    "Propone marcar varias partidas del banco como gastos bancarios en una sola propuesta (usa esta "
+                            + "cuando sean más de una; no hay límite de cantidad). Todas deben ser del banco y estar "
+                            + "pendientes. Requiere una sola confirmación.",
+                    esquema(Map.of("id_conciliacion", entero(),
+                                    "ids_partidas", Map.of("type", "array", "items", entero()),
+                                    "explicacion", cadena()),
+                            List.of("id_conciliacion", "ids_partidas", "explicacion"))));
             lista.add(new HerramientaAgente("proponer_proximo_mes",
                     "Propone dejar una partida pendiente para un período posterior. Requiere confirmación.",
                     esquema(Map.of("id_conciliacion", entero(), "id_partida", entero(),
@@ -151,7 +160,7 @@ public class HerramientasAgente {
             case "listar_conciliaciones" -> new Resultado(listarConciliaciones(contexto), null);
             case "resumen_conciliacion" -> new Resultado(resumen(conciliacion(contexto, args)), null);
             case "listar_pendientes" -> new Resultado(
-                    pendientes(conciliacion(contexto, args), texto(args, "origen"), texto(args, "texto")), null);
+                    pendientes(conciliacion(contexto, args), texto(args, "origen"), texto(args, "texto"), desde(args)), null);
             case "buscar_coincidencias" -> new Resultado(coincidencias(conciliacion(contexto, args)), null);
             case "listar_propuestas" -> new Resultado(
                     propuestas(conciliacion(contexto, args), contexto.idUsuario()), null);
@@ -163,6 +172,12 @@ public class HerramientasAgente {
                     numero(args, "id_origen"), numeros(args, "ids_destino"), null);
             case "proponer_gasto_bancario" -> proponer(contexto, args, PropuestaAgente.GASTO_BANCARIO,
                     numero(args, "id_partida"), List.of(), null);
+            case "proponer_gastos_bancarios" -> {
+                List<Long> ids = numeros(args, "ids_partidas");
+                if (ids.isEmpty()) throw new IllegalArgumentException("Falta indicar las partidas");
+                yield proponer(contexto, args, PropuestaAgente.GASTO_BANCARIO,
+                        ids.get(0), ids.subList(1, ids.size()), null);
+            }
             case "proponer_proximo_mes" -> proponer(contexto, args, PropuestaAgente.PROXIMO_MES,
                     numero(args, "id_partida"), List.of(), texto(args, "periodo_destino"));
             default -> throw new IllegalArgumentException("Herramienta desconocida: " + nombre);
@@ -290,16 +305,23 @@ public class HerramientasAgente {
                 .toList());
     }
 
-    private Object pendientes(Conciliacion c, String origen, String texto) {
+    /** Posición desde la que se listan las partidas; permite recorrer más de MAXIMO_FILAS. */
+    private static int desde(Map<String, Object> args) {
+        return args.get("desde") == null ? 0 : (int) Math.max(0, aNumero(args.get("desde"), "desde"));
+    }
+
+    private Object pendientes(Conciliacion c, String origen, String texto, int desde) {
         String buscado = texto == null ? "" : texto.toLowerCase(Locale.ROOT);
         List<PartidaConciliatoria> lista = filtrarPendientes(partidaRepo.buscarPorConciliacion(c.getId())).stream()
                 .filter(p -> origen == null || origen.isBlank() || origen.equals(p.getTipoOrigen()))
                 .filter(p -> buscado.isBlank() || String.valueOf(p.getDescripcionMovimiento())
                         .toLowerCase(Locale.ROOT).contains(buscado))
                 .toList();
+        List<PartidaConciliatoria> pagina = lista.stream().skip(desde).limit(MAXIMO_FILAS).toList();
         return mapa("id_conciliacion", c.getId(), "total", lista.size(),
-                "mostradas", Math.min(lista.size(), MAXIMO_FILAS),
-                "partidas", lista.stream().limit(MAXIMO_FILAS).map(this::fila).toList());
+                "desde", desde, "mostradas", pagina.size(),
+                "hay_mas", desde + pagina.size() < lista.size(),
+                "partidas", pagina.stream().map(this::fila).toList());
     }
 
     private Object coincidencias(Conciliacion c) {

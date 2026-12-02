@@ -50,12 +50,15 @@ final class ValidadorPropuesta {
                 diferencia = origen.getMontoMovimiento().subtract(total);
             }
             case PropuestaAgente.GASTO_BANCARIO -> {
-                exigirSinDestinos(idsDestino);
-                if (!"BANCARIO".equals(origen.getTipoOrigen())) {
-                    throw new IllegalArgumentException("Solo un movimiento del banco puede ser gasto bancario");
+                // El primero va en «origen»; si son varios, el resto va en «destinos» (sin límite).
+                if (new LinkedHashSet<>(idsDestino).size() != idsDestino.size() || idsDestino.contains(idOrigen)) {
+                    throw new IllegalArgumentException("Hay partidas repetidas en la propuesta");
                 }
-                if (ClosureService.GASTOS_AGRUPADOS.equals(origen.getDescripcionMovimiento())) {
-                    throw new IllegalArgumentException(ClosureService.MENSAJE_YA_AGRUPADO);
+                exigirGastoBancario(origen);
+                for (Long id : idsDestino) {
+                    PartidaConciliatoria otra = exigirPendiente(porId, id);
+                    exigirGastoBancario(otra);
+                    destinos.add(otra);
                 }
             }
             case PropuestaAgente.PROXIMO_MES -> {
@@ -84,6 +87,15 @@ final class ValidadorPropuesta {
         return "#" + p.getId() + " · " + ("BANCARIO".equals(p.getTipoOrigen()) ? "Banco" : "Contable")
                 + " · " + p.getFechaMovimiento() + " · " + p.getDescripcionMovimiento()
                 + " · " + p.getTipoMovimiento() + " " + p.getMontoMovimiento().toPlainString();
+    }
+
+    private static void exigirGastoBancario(PartidaConciliatoria p) {
+        if (!"BANCARIO".equals(p.getTipoOrigen())) {
+            throw new IllegalArgumentException("Solo un movimiento del banco puede ser gasto bancario");
+        }
+        if (ClosureService.GASTOS_AGRUPADOS.equals(p.getDescripcionMovimiento())) {
+            throw new IllegalArgumentException(ClosureService.MENSAJE_YA_AGRUPADO);
+        }
     }
 
     private static void exigirSinDestinos(List<Long> idsDestino) {
