@@ -31,7 +31,7 @@ import { Conciliacion } from '../../core/models';
         <button mat-flat-button routerLink="/nueva-conciliacion"
                 *ngIf="canCreate()" class="action-btn">
           <mat-icon>add</mat-icon>
-          Nueva Conciliación
+          Nueva conciliación
         </button>
       </div>
 

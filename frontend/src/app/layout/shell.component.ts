@@ -8,13 +8,15 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { AuthService } from '../core/auth.service';
+import { BreadcrumbsComponent } from './breadcrumbs.component';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
   imports: [
     CommonModule, RouterModule, MatSidenavModule, MatListModule,
-    MatIconModule, MatToolbarModule, MatButtonModule, MatDividerModule
+    MatIconModule, MatToolbarModule, MatButtonModule, MatDividerModule,
+    BreadcrumbsComponent
   ],
   template: `
     <mat-sidenav-container class="shell-container">
@@ -39,10 +41,11 @@ import { AuthService } from '../core/auth.service';
 
         <mat-divider></mat-divider>
 
-        <mat-nav-list class="nav-list">
+        <mat-nav-list class="nav-list" aria-label="Menú principal">
+          <div class="nav-section">Trabajo</div>
           <a mat-list-item routerLink="/dashboard" routerLinkActive="active-link">
             <mat-icon matListItemIcon>dashboard</mat-icon>
-            <span matListItemTitle>Dashboard</span>
+            <span matListItemTitle>Inicio</span>
           </a>
           <a mat-list-item routerLink="/conciliaciones" routerLinkActive="active-link">
             <mat-icon matListItemIcon>account_balance</mat-icon>
@@ -52,13 +55,15 @@ import { AuthService } from '../core/auth.service';
              routerLinkActive="active-link"
              *ngIf="canCreate()">
             <mat-icon matListItemIcon>add_circle_outline</mat-icon>
-            <span matListItemTitle>Nueva Conciliación</span>
+            <span matListItemTitle>Nueva conciliación</span>
           </a>
           <a mat-list-item routerLink="/asistente" routerLinkActive="active-link"
              *ngIf="canUseAssistant()">
             <mat-icon matListItemIcon>forum</mat-icon>
             <span matListItemTitle>Asistente</span>
           </a>
+
+          <div class="nav-section" *ngIf="canManageBancos() || canManageExtractos()">Catálogos</div>
           <a mat-list-item routerLink="/bancos" routerLinkActive="active-link"
              *ngIf="canManageBancos()">
             <mat-icon matListItemIcon>account_balance_wallet</mat-icon>
@@ -67,8 +72,10 @@ import { AuthService } from '../core/auth.service';
           <a mat-list-item routerLink="/configuracion-extracto" routerLinkActive="active-link"
              *ngIf="canManageExtractos()">
             <mat-icon matListItemIcon>settings</mat-icon>
-            <span matListItemTitle>Config. Extractos</span>
+            <span matListItemTitle>Configuración de extractos</span>
           </a>
+
+          <div class="nav-section" *ngIf="auth.isAdmin()">Administración</div>
           <a mat-list-item routerLink="/usuarios" routerLinkActive="active-link"
              *ngIf="auth.isAdmin()">
             <mat-icon matListItemIcon>manage_accounts</mat-icon>
@@ -86,6 +93,7 @@ import { AuthService } from '../core/auth.service';
       </mat-sidenav>
 
       <mat-sidenav-content class="main-content">
+        <app-breadcrumbs></app-breadcrumbs>
         <router-outlet></router-outlet>
       </mat-sidenav-content>
     </mat-sidenav-container>
@@ -177,6 +185,15 @@ import { AuthService } from '../core/auth.service';
     .nav-list {
       flex: 1;
       padding: 8px 0;
+    }
+
+    .nav-section {
+      padding: 16px 20px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #9fb0c3;
     }
 
     .nav-list a {

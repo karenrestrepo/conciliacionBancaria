@@ -37,7 +37,7 @@ interface GrupoTarjetas {
     <div class="page-container">
       <div class="page-header">
         <div>
-          <h1 class="page-title">{{ conciliacion ? 'Cargar Archivos' : 'Nueva Conciliación' }}</h1>
+          <h1 class="page-title">{{ conciliacion ? 'Cargar Archivos' : 'Nueva conciliación' }}</h1>
           <p class="page-subtitle">Complete los pasos para iniciar el proceso de conciliación</p>
         </div>
         <button mat-button routerLink="/conciliaciones" class="back-btn">

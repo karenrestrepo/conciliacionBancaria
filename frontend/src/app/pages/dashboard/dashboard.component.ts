@@ -23,13 +23,13 @@ import { MetricasResumen } from '../../core/models';
     <div class="page-container">
       <div class="page-header">
         <div>
-          <h1 class="page-title">Dashboard</h1>
+          <h1 class="page-title">Inicio</h1>
           <p class="page-subtitle">Resumen general del módulo de conciliación bancaria</p>
         </div>
         <button mat-flat-button routerLink="/nueva-conciliacion"
                 *ngIf="canCreate()" class="action-btn">
           <mat-icon>add</mat-icon>
-          Nueva Conciliación
+          Nueva conciliación
         </button>
       </div>
 
@@ -86,12 +86,17 @@ import { MetricasResumen } from '../../core/models';
               <mat-card-title>Estado de Conciliaciones</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-              <div class="chart-wrapper">
+              <div class="chart-wrapper" *ngIf="metricas.totalConciliaciones > 0">
                 <canvas baseChart
                   [data]="estadoChartData"
                   [options]="doughnutOptions"
                   type="doughnut">
                 </canvas>
+              </div>
+              <div class="chart-vacio" *ngIf="metricas.totalConciliaciones === 0">
+                <mat-icon>inbox</mat-icon>
+                <p>Aún no hay conciliaciones.</p>
+                <a routerLink="/conciliaciones">Ir a Conciliaciones</a>
               </div>
             </mat-card-content>
           </mat-card>
@@ -101,12 +106,17 @@ import { MetricasResumen } from '../../core/models';
               <mat-card-title>Sugerencias del Motor</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-              <div class="chart-wrapper">
+              <div class="chart-wrapper" *ngIf="metricas.totalSugerencias > 0">
                 <canvas baseChart
                   [data]="sugerenciasChartData"
                   [options]="barOptions"
                   type="bar">
                 </canvas>
+              </div>
+              <div class="chart-vacio" *ngIf="metricas.totalSugerencias === 0">
+                <mat-icon>lightbulb</mat-icon>
+                <p>Aún no hay sugerencias. Suba un extracto y un auxiliar en una conciliación para que el motor las genere.</p>
+                <a routerLink="/conciliaciones">Ir a Conciliaciones</a>
               </div>
             </mat-card-content>
           </mat-card>
@@ -293,6 +303,13 @@ import { MetricasResumen } from '../../core/models';
     .green-text { color: var(--cb-success) !important; }
     .red-text { color: var(--cb-danger) !important; }
     .amber-text { color: var(--cb-warning) !important; }
+
+    .chart-vacio {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; min-height: 220px; text-align: center; color: var(--cb-text-muted); font-size: 14px;
+    }
+    .chart-vacio mat-icon { font-size: 32px; width: 32px; height: 32px; color: var(--cb-text-subtle); }
+    .chart-vacio a { color: var(--cb-accent); }
 
     mat-card-title { font-size: 15px !important; font-weight: 600 !important; color: #1a2332 !important; }
   `]
