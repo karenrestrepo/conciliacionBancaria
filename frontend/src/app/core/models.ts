@@ -348,6 +348,8 @@ export interface MovimientoLeido {
 export interface LecturaExtracto {
   tipoProducto: 'CUENTA' | 'TARJETA_CREDITO';
   ultimosDigitosTarjeta: string | null;
+  nombreBanco?: string | null;
+  numeroCuenta?: string | null;
   saldoAnterior: number | null;
   saldoFinal: number | null;
   totalCreditos: number | null;

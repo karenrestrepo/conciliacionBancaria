@@ -28,6 +28,8 @@ public class InterpreteExtracto {
         RevisionLectura revision = revisor.revisar(LecturaExtracto.builder()
                 .tipoProducto(mapeo.getTipoProducto())
                 .ultimosDigitosTarjeta(mapeo.getUltimosDigitosTarjeta())
+                .nombreBanco(mapeo.getNombreBanco())
+                .numeroCuenta(mapeo.getNumeroCuenta())
                 .saldoAnterior(leido.getSaldoInicial())
                 .saldoFinal(leido.getSaldoFinal())
                 .totalCreditos(leido.getTotalDebitosArchivo())

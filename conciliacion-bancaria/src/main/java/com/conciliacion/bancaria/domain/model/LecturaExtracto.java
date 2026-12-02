@@ -21,6 +21,9 @@ public class LecturaExtracto {
     /** "CUENTA" o "TARJETA_CREDITO". */
     private String tipoProducto;
     private String ultimosDigitosTarjeta;
+    /** Banco y cuenta que declara el documento; null si no aparecen. Se comparan con la conciliación. */
+    private String nombreBanco;
+    private String numeroCuenta;
     private BigDecimal saldoAnterior;
     private BigDecimal saldoFinal;
     private BigDecimal totalCreditos;

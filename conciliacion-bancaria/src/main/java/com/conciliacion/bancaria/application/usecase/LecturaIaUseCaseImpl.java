@@ -20,6 +20,7 @@ import com.conciliacion.bancaria.domain.port.out.MovimientoRepositoryPort;
 import com.conciliacion.bancaria.domain.service.InterpreteExtracto;
 import com.conciliacion.bancaria.domain.service.MuestraTabla;
 import com.conciliacion.bancaria.domain.service.RevisorLecturaExtracto;
+import com.conciliacion.bancaria.domain.service.VerificadorIdentidadExtracto;
 import com.conciliacion.bancaria.shared.EstadoMovimiento;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,7 @@ public class LecturaIaUseCaseImpl implements LecturaIaUseCase {
     private final ConciliacionRepositoryPort conciliacionRepo;
     private final MovimientoRepositoryPort movimientoRepo;
     private final CargaCsvUseCase cargaCsvUseCase;
+    private final VerificadorIdentidadExtracto verificadorIdentidad;
 
     @Override
     public ResultadoLectura procesar(Long idConciliacion, byte[] contenido) {
@@ -82,11 +84,13 @@ public class LecturaIaUseCaseImpl implements LecturaIaUseCase {
             simulado = lector.esSimulado();
         }
 
+        List<String> avisosIdentidad = simulado ? List.of() : avisosDeIdentidad(conciliacion, revision.getLectura());
         if (!revision.getErrores().isEmpty()) {
-            return rechazado(revision, "La lectura del extracto está incompleta. No se cargó nada");
+            return rechazado(conAvisos(revision, avisosIdentidad),
+                    "La lectura del extracto está incompleta. No se cargó nada");
         }
         if (revision.getEstadoCuadre() == EstadoCuadre.NO_CUADRA) {
-            return rechazado(revision, mensajeDescuadre(revision));
+            return rechazado(conAvisos(revision, avisosIdentidad), mensajeDescuadre(revision));
         }
         if (simulado) {
             return porConfirmar(conAdvertenciaDeSimulacion(revision),
@@ -95,6 +99,10 @@ public class LecturaIaUseCaseImpl implements LecturaIaUseCase {
         List<Movimiento> movimientos = aMovimientos(revision.getLectura());
         if (yaCargado(idConciliacion, movimientos)) {
             return rechazado(revision, "Este extracto ya está cargado en la conciliación. No se agregó nada");
+        }
+        if (!avisosIdentidad.isEmpty()) {
+            return porConfirmar(conAvisos(revision, avisosIdentidad),
+                    "Verifique que este extracto sea del banco y la cuenta de la conciliación");
         }
         if (revision.getEstadoCuadre() == EstadoCuadre.NO_VERIFICABLE) {
             return porConfirmar(revision, "No se pudo verificar el cuadre de este extracto");
@@ -220,6 +228,19 @@ public class LecturaIaUseCaseImpl implements LecturaIaUseCase {
                         .ultimosDigitosTarjeta(tarjeta)
                         .build())
                 .toList();
+    }
+
+    private List<String> avisosDeIdentidad(Conciliacion conciliacion, LecturaExtracto lectura) {
+        boolean compararCuenta = !conciliacionRepo.esAuxiliarConjunto(conciliacion.getId());
+        return verificadorIdentidad.verificar(lectura, conciliacion.getNombreBanco(),
+                conciliacion.getNumeroCuenta(), compararCuenta);
+    }
+
+    private RevisionLectura conAvisos(RevisionLectura revision, List<String> avisos) {
+        if (avisos.isEmpty()) return revision;
+        List<String> advertencias = new ArrayList<>(avisos);
+        advertencias.addAll(revision.getAdvertencias());
+        return revision.toBuilder().advertencias(advertencias).build();
     }
 
     private String mensajeDescuadre(RevisionLectura revision) {

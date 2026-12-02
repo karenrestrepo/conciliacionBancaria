@@ -30,12 +30,19 @@ public class ClaudeLectorExtractoAdapter implements LectorExtractoIaPort {
             - monto siempre positivo, con punto decimal y sin separadores de miles.
             - En cuentas: el dinero que entra es CREDITO y el que sale es DEBITO.
             - En tarjetas de crédito: compras, avances, intereses y comisiones son DEBITO; pagos y abonos son CREDITO.
+            - Fondos de inversión, fiducias y carteras colectivas: el resumen del extracto (cuadro con
+              adiciones, retiros, rendimientos y retención) también son movimientos. Si hay rendimientos
+              netos o abonados, inclúyelos como CREDITO con descripción "Rendimientos netos" y fecha el último
+              día del período; la retención en la fuente es DEBITO. Hazlo aunque no estén en la tabla de
+              movimientos o esta venga vacía. Las adiciones son CREDITO y los retiros DEBITO.
             - saldoAnterior y saldoFinal son los de todo el período. Los saldos de arrastre entre páginas
               ("pasan", "vienen", subtotales por página) no cuentan.
             - Si un saldo o total no aparece en el documento, devuelve null. No lo calcules.
             - Los valores pueden usar punto o coma como separador de miles o de decimales, y llevar
               el signo antes o después. Deduce la convención a partir del propio documento.
             - ultimosDigitosTarjeta: solo los 4 últimos dígitos, y solo si es una tarjeta de crédito.
+            - nombreBanco: el banco que emite el extracto, tal como aparece. numeroCuenta: el número de cuenta
+              (o de inversión, o de tarjeta) tal como aparece, aunque esté enmascarado. Si no aparecen, devuelve null; no lo deduzcas.
             """;
 
     private final ClaudeCliente cliente;
@@ -83,6 +90,8 @@ public class ClaudeLectorExtractoAdapter implements LectorExtractoIaPort {
         return LecturaExtracto.builder()
                 .tipoProducto(primero(partes, LecturaExtracto::getTipoProducto))
                 .ultimosDigitosTarjeta(primero(partes, LecturaExtracto::getUltimosDigitosTarjeta))
+                .nombreBanco(primero(partes, LecturaExtracto::getNombreBanco))
+                .numeroCuenta(primero(partes, LecturaExtracto::getNumeroCuenta))
                 .saldoAnterior(primero(partes, LecturaExtracto::getSaldoAnterior))
                 .saldoFinal(ultimo(partes, LecturaExtracto::getSaldoFinal))
                 .totalCreditos(ultimo(partes, LecturaExtracto::getTotalCreditos))
@@ -118,6 +127,8 @@ public class ClaudeLectorExtractoAdapter implements LectorExtractoIaPort {
         extracto.put("tipoProducto",
                 Map.of("type", "string", "enum", List.of("CUENTA", "TARJETA_CREDITO")));
         extracto.put("ultimosDigitosTarjeta", textoONulo);
+        extracto.put("nombreBanco", textoONulo);
+        extracto.put("numeroCuenta", textoONulo);
         extracto.put("saldoAnterior", numeroONulo);
         extracto.put("saldoFinal", numeroONulo);
         extracto.put("totalCreditos", numeroONulo);

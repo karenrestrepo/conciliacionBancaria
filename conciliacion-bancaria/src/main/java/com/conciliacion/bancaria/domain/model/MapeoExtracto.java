@@ -20,6 +20,8 @@ public class MapeoExtracto {
     /** "CUENTA" o "TARJETA_CREDITO". */
     private String tipoProducto;
     private String ultimosDigitosTarjeta;
+    private String nombreBanco;
+    private String numeroCuenta;
     private int hoja;
     private int primeraFilaDatos;
     private Integer columnaFecha;

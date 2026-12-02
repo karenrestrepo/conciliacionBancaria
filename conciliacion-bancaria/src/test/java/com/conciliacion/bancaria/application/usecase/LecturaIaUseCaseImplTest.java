@@ -19,6 +19,7 @@ import com.conciliacion.bancaria.domain.service.InterpreteAuxiliar;
 import com.conciliacion.bancaria.domain.service.InterpreteExtracto;
 import com.conciliacion.bancaria.domain.service.MuestraTabla;
 import com.conciliacion.bancaria.domain.service.RevisorLecturaExtracto;
+import com.conciliacion.bancaria.domain.service.VerificadorIdentidadExtracto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,7 +52,7 @@ class LecturaIaUseCaseImplTest {
         RevisorLecturaExtracto revisor = new RevisorLecturaExtracto();
         return new LecturaIaUseCaseImpl(new LectorArchivoAdapter(), lectorUsado, mapeador, new MuestraTabla(),
                 new InterpreteExtracto(new InterpreteAuxiliar(), revisor), revisor,
-                conciliacionRepo, movimientoRepo, carga);
+                conciliacionRepo, movimientoRepo, carga, new VerificadorIdentidadExtracto());
     }
 
     /** Datos ficticios que cuadran. */
@@ -291,5 +292,51 @@ class LecturaIaUseCaseImplTest {
                 .isInstanceOf(CsvValidationException.class);
         useCase.confirmar(1L, lectura, true);
         verify(carga).confirmarExtractoLeido(eq(1L), anyList());
+    }
+
+    private void conciliacionDelBanco(String banco, String cuenta) {
+        when(conciliacionRepo.buscarPorId(1L)).thenReturn(Optional.of(
+                Conciliacion.builder().id(1L).periodo("2026-12").nombreBanco(banco).numeroCuenta(cuenta).build()));
+    }
+
+    @Test
+    @DisplayName("si el extracto es de otro banco o cuenta se pide confirmar antes de cargar")
+    void otraCuentaPideConfirmacion() {
+        conciliacionDelBanco("Bancolombia", "123456789");
+        LecturaExtracto lectura = correcta();
+        lectura.setNombreBanco("Davivienda");
+        lectura.setNumeroCuenta("000099990000");
+        when(lector.leer(any(), any())).thenReturn(lectura);
+
+        var resultado = useCase.procesar(1L, PDF);
+
+        assertThat(resultado.getEstado()).isEqualTo(Estado.REQUIERE_CONFIRMACION);
+        assertThat(resultado.getRevision().getAdvertencias()).hasSize(2);
+        verifyNoInteractions(carga);
+    }
+
+    @Test
+    @DisplayName("si el extracto no dice banco ni cuenta se avisa y la persona decide")
+    void sinIdentidadPideConfirmacion() {
+        conciliacionDelBanco("Bancolombia", "123456789");
+        when(lector.leer(any(), any())).thenReturn(correcta());
+
+        var resultado = useCase.procesar(1L, PDF);
+
+        assertThat(resultado.getEstado()).isEqualTo(Estado.REQUIERE_CONFIRMACION);
+        assertThat(resultado.getRevision().getAdvertencias()).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("si banco y cuenta coinciden se carga sin molestar")
+    void identidadCoincideCarga() {
+        conciliacionDelBanco("Bancolombia", "123-456789");
+        LecturaExtracto lectura = correcta();
+        lectura.setNombreBanco("BANCOLOMBIA S.A.");
+        lectura.setNumeroCuenta("****6789");
+        when(lector.leer(any(), any())).thenReturn(lectura);
+        when(carga.confirmarExtractoLeido(eq(1L), anyList())).thenReturn("job-2");
+
+        assertThat(useCase.procesar(1L, PDF).getEstado()).isEqualTo(Estado.CARGADO);
     }
 }

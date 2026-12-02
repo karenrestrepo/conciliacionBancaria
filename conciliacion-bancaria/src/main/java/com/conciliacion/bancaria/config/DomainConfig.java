@@ -8,6 +8,7 @@ import com.conciliacion.bancaria.domain.service.ClosureService;
 import com.conciliacion.bancaria.domain.service.ConciliationEngine;
 import com.conciliacion.bancaria.domain.service.CsvValidatorService;
 import com.conciliacion.bancaria.domain.service.InterpreteAuxiliar;
+import com.conciliacion.bancaria.domain.service.VerificadorIdentidadExtracto;
 import com.conciliacion.bancaria.domain.service.InterpreteExtracto;
 import com.conciliacion.bancaria.domain.service.MuestraTabla;
 import com.conciliacion.bancaria.domain.service.MovimientoReversionService;
@@ -102,6 +103,11 @@ public class DomainConfig {
     @Bean
     public RevisorLecturaExtracto revisorLecturaExtracto() {
         return new RevisorLecturaExtracto();
+    }
+
+    @Bean
+    public VerificadorIdentidadExtracto verificadorIdentidadExtracto() {
+        return new VerificadorIdentidadExtracto();
     }
 
     @Bean
