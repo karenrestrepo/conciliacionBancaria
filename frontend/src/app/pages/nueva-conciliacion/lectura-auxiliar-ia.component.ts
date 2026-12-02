@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -17,17 +18,11 @@ const EXTENSIONES = ['.pdf', '.xlsx', '.xls', '.csv', '.txt', '.htm', '.html', '
 @Component({
   selector: 'app-lectura-auxiliar-ia',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [AyudaComponent, AyudaDetalleDirective, CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   template: `
-    <div class="aviso">
-      <mat-icon>privacy_tip</mat-icon>
-      <span>
-        Suba el auxiliar de cualquier programa contable (PDF, Excel, CSV, texto o foto), sin configurar nada.
-        Si cuadra con sus saldos o totales, se carga y se concilia solo. Con la lectura con IA activa, el
-        archivo se envía a un servicio externo: completo si es PDF, foto o reporte de texto; solo las primeras
-        y últimas filas si es Excel o CSV. Cada lectura tiene costo.
-      </span>
-    </div>
+    <app-ayuda>
+      Suba el auxiliar contable en cualquier tipo de archivo.
+    </app-ayuda>
 
     <div class="selector">
       <button mat-stroked-button type="button" (click)="entrada.click()" [disabled]="leyendo || bloqueado">

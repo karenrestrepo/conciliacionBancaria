@@ -184,9 +184,9 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
             <div class="gastos-title-row">
               <mat-icon class="gastos-title-icon">account_balance</mat-icon>
               <h2 class="gastos-title">Gastos bancarios agrupados</h2>
-              <span class="gastos-hint">Movimientos del extracto agrupados antes de la conciliación</span>
+              <span class="gastos-hint">Agrupados antes de conciliar</span>
             </div>
-            <button mat-icon-button (click)="mostrarGastos = false" class="close-gastos">
+            <button mat-icon-button aria-label="Cerrar gastos agrupados" matTooltip="Cerrar gastos agrupados" (click)="mostrarGastos = false" class="close-gastos">
               <mat-icon>close</mat-icon>
             </button>
           </div>
@@ -346,12 +346,12 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
               <th mat-header-cell *matHeaderCellDef>Acciones</th>
               <td mat-cell *matCellDef="let row">
                 <div class="acciones-wrap" *ngIf="row.estado === 'PENDIENTE_REVISION' && canReview()">
-                  <button mat-icon-button class="accept-btn"
+                  <button mat-icon-button aria-label="Aceptar sugerencia" class="accept-btn"
                           matTooltip="Aceptar sugerencia"
                           (click)="aceptar(row)">
                     <mat-icon>check_circle</mat-icon>
                   </button>
-                  <button mat-icon-button class="reject-btn"
+                  <button mat-icon-button aria-label="Rechazar sugerencia" class="reject-btn"
                           matTooltip="Rechazar sugerencia"
                           (click)="rechazar(row)">
                     <mat-icon>cancel</mat-icon>

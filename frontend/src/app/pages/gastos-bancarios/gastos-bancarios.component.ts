@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -13,12 +14,13 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmarService } from '../../shared/confirmar.service';
 import { GastoBancario, Cuenta } from '../../core/models';
 
 @Component({
   selector: 'app-gastos-bancarios',
   standalone: true,
-  imports: [
+  imports: [AyudaComponent, AyudaDetalleDirective, 
     CommonModule, RouterModule, ReactiveFormsModule,
     MatCardModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule,
     MatProgressSpinnerModule, MatListModule, MatChipsModule, MatDividerModule
@@ -26,7 +28,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
   template: `
     <div class="page-container">
       <div class="page-header">
-        <button mat-icon-button class="back-btn" [routerLink]="backLink">
+        <button mat-icon-button aria-label="Volver" class="back-btn" [routerLink]="backLink">
           <mat-icon>arrow_back</mat-icon>
         </button>
         <div>
@@ -37,21 +39,10 @@ import { GastoBancario, Cuenta } from '../../core/models';
         </div>
       </div>
 
-      <!-- Explicación -->
-      <mat-card class="info-card">
-        <mat-card-content>
-          <div class="info-row">
-            <mat-icon class="info-icon">info_outline</mat-icon>
-            <p class="info-text">
-              Configura las descripciones de gastos bancarios que aparecen repetidamente
-              en el extracto (4x1000, comisiones, IVA sobre comisiones, etc.). Cuando
-              subas el extracto, todos los movimientos cuya descripción coincida serán
-              <strong>sumados en un único movimiento</strong>, que luego se concilia contra
-              la nota bancaria del auxiliar contable.
-            </p>
-          </div>
-        </mat-card-content>
-      </mat-card>
+      <app-ayuda>
+        Registre las descripciones de gastos bancarios que se repiten en el extracto (4x1000, comisiones, IVA).
+        <span ayudaDetalle>Al subir el extracto, los movimientos cuya descripción coincida se suman en <strong>un solo movimiento</strong>, que luego se concilia contra la nota bancaria del auxiliar contable.</span>
+      </app-ayuda>
 
       <!-- Formulario agregar (solo CONTADOR / ADMIN) -->
       <mat-card class="form-card" *ngIf="canEdit()">
@@ -109,7 +100,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
                 <mat-icon class="chip-icon">label_outline</mat-icon>
                 {{ g.descripcion }}
               </span>
-              <button mat-icon-button class="delete-btn"
+              <button mat-icon-button aria-label="Eliminar" class="delete-btn"
                       *ngIf="canEdit()"
                       [disabled]="eliminando === g.id"
                       (click)="eliminar(g)"
@@ -273,7 +264,8 @@ export class GastosBancariosComponent implements OnInit {
     private route: ActivatedRoute,
     private api: ApiService,
     public auth: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private confirmar: ConfirmarService
   ) {
     this.form = this.fb.group({
       descripcion: ['', [Validators.required, Validators.maxLength(300)]]
@@ -323,7 +315,15 @@ export class GastosBancariosComponent implements OnInit {
   }
 
   eliminar(gasto: GastoBancario): void {
-    if (!confirm(`¿Eliminar la descripción "${gasto.descripcion}"?`)) return;
+    this.confirmar.confirmar({
+      titulo: 'Eliminar descripción',
+      mensaje: `¿Eliminar la descripción "${gasto.descripcion}"? Dejará de agruparse al subir extractos.`,
+      accion: 'Eliminar',
+      peligro: true
+    }).subscribe(ok => { if (ok) this.borrarGasto(gasto); });
+  }
+
+  private borrarGasto(gasto: GastoBancario): void {
     this.eliminando = gasto.id;
     this.api.eliminarGastoBancario(this.idCuenta, gasto.id).subscribe({
       next: () => {

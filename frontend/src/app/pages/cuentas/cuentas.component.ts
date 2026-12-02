@@ -13,6 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmarService } from '../../shared/confirmar.service';
 import { Banco, Cuenta, TipoCuenta } from '../../core/models';
 
 @Component({
@@ -150,13 +151,14 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let row">
               <button mat-icon-button
+                      [attr.aria-label]="row.activo ? 'Desactivar cuenta' : 'Activar cuenta'"
                       [disabled]="accionando === row.id"
                       (click)="toggleEstado(row)"
                       [title]="row.activo ? 'Desactivar' : 'Activar'"
                       [class]="row.activo ? 'btn-desactivar' : 'btn-activar'">
                 <mat-icon>{{ row.activo ? 'toggle_on' : 'toggle_off' }}</mat-icon>
               </button>
-              <button mat-icon-button class="btn-eliminar"
+              <button mat-icon-button aria-label="Eliminar" class="btn-eliminar"
                       [disabled]="accionando === row.id"
                       (click)="eliminarCuenta(row)"
                       title="Eliminar cuenta">
@@ -308,7 +310,8 @@ export class CuentasComponent implements OnInit {
     private api: ApiService,
     public auth: AuthService,
     private fb: FormBuilder,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private confirmar: ConfirmarService
   ) {
     this.cuentaForm = this.fb.group({
       numeroCuenta: ['', [Validators.required, Validators.maxLength(50)]],
@@ -365,7 +368,15 @@ export class CuentasComponent implements OnInit {
   }
 
   eliminarCuenta(cuenta: Cuenta): void {
-    if (!confirm(`¿Eliminar la cuenta "${cuenta.numeroCuenta}"? Esta acción no se puede deshacer.`)) return;
+    this.confirmar.confirmar({
+      titulo: 'Eliminar cuenta',
+      mensaje: `¿Eliminar la cuenta "${cuenta.numeroCuenta}"? Esta acción no se puede deshacer.`,
+      accion: 'Eliminar',
+      peligro: true
+    }).subscribe(ok => { if (ok) this.borrarCuenta(cuenta); });
+  }
+
+  private borrarCuenta(cuenta: Cuenta): void {
     this.accionando = cuenta.id;
     this.api.eliminarCuenta(cuenta.id).subscribe({
       next: () => {

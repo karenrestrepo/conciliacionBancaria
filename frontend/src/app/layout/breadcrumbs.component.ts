@@ -30,7 +30,7 @@ export function migajasDe(url: string): Migaja[] {
         ? [inicio, bancos, { etiqueta: 'Cuentas' }]
         : [inicio, { etiqueta: 'Bancos' }];
     case 'cuentas': return [inicio, bancos, { etiqueta: 'Cuentas' }, { etiqueta: 'Gastos bancarios' }];
-    case 'configuracion-extracto': return [inicio, { etiqueta: 'Configuración de extractos' }];
+    case 'configuracion-extracto': return [inicio, { etiqueta: 'Formatos de extracto' }];
     case 'usuarios': return [inicio, { etiqueta: 'Usuarios' }];
     default: return [];
   }

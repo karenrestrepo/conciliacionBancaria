@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -17,22 +18,15 @@ const EXTENSIONES = ['.pdf', '.xlsx', '.xls', '.csv', '.txt', '.htm', '.html', '
 @Component({
   selector: 'app-lectura-ia',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [AyudaComponent, AyudaDetalleDirective, CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   template: `
-    <div class="aviso">
-      <mat-icon>privacy_tip</mat-icon>
-      <span>
-        Suba el extracto de cualquier banco (PDF, Excel, CSV, texto o foto), sin configurar nada. Si cuadra
-        con sus saldos, se carga y se concilia solo. Con la lectura con IA activa, el archivo se envía a un
-        servicio externo: completo si es PDF, foto o reporte de texto; solo las primeras y últimas filas si
-        es Excel o CSV. Cada lectura tiene costo.
-      </span>
-    </div>
+    <app-ayuda>
+      Suba el extracto bancario en cualquier tipo de archivo.
+    </app-ayuda>
 
-    <div class="aviso" *ngIf="bloqueado && !resultado">
-      <mat-icon>info_outline</mat-icon>
-      <span>No se puede subir otro extracto en este momento: ya hay un extracto cargado o en proceso.</span>
-    </div>
+    <app-ayuda *ngIf="bloqueado && !resultado">
+      No se puede subir otro extracto ahora: ya hay uno cargado o en proceso.
+    </app-ayuda>
 
     <div class="selector">
       <button mat-stroked-button type="button" (click)="entrada.click()" [disabled]="leyendo || bloqueado">
@@ -98,7 +92,7 @@ const EXTENSIONES = ['.pdf', '.xlsx', '.xls', '.csv', '.txt', '.htm', '.html', '
           <mat-spinner diameter="18" *ngIf="confirmando"></mat-spinner>
           <span *ngIf="!confirmando">Cargar de todas formas</span>
         </button>
-        <button mat-button type="button" (click)="descartar()" [disabled]="confirmando">Descartar</button>
+        <button mat-button type="button" (click)="descartar()" [disabled]="confirmando">Descartar y subir otro</button>
       </div>
       <p class="nota" *ngIf="r.estado === 'REQUIERE_CONFIRMACION'">
         {{ acumula

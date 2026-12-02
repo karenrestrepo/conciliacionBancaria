@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatStepperModule } from '@angular/material/stepper';
@@ -27,7 +28,7 @@ interface GrupoTarjetas {
 @Component({
   selector: 'app-nueva-conciliacion',
   standalone: true,
-  imports: [
+  imports: [AyudaComponent, AyudaDetalleDirective, 
     CommonModule, RouterModule, ReactiveFormsModule, MatCardModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule,
     MatProgressBarModule, MatProgressSpinnerModule, MatStepperModule,
@@ -103,13 +104,9 @@ interface GrupoTarjetas {
                 </mat-form-field>
 
                 <!-- Aviso tarjetas conjuntas seleccionadas -->
-                <div class="tc-aviso" *ngIf="esTarjetasConjuntasSeleccionado()">
-                  <mat-icon>info_outline</mat-icon>
-                  <span>
-                    Se creará una conciliación para las {{ grupoTarjetas?.cuentas?.length }} tarjetas de crédito del banco.
-                    Podrá subir un extracto por cada tarjeta.
-                  </span>
-                </div>
+                <app-ayuda *ngIf="esTarjetasConjuntasSeleccionado()">
+                  Se creará una conciliación para las {{ grupoTarjetas?.cuentas?.length }} tarjetas del banco; podrá subir un extracto por cada una.
+                </app-ayuda>
 
                 <mat-form-field appearance="outline" class="periodo-field">
                   <mat-label>Período</mat-label>
@@ -182,34 +179,22 @@ interface GrupoTarjetas {
 
               <ng-container *ngIf="modoExtracto === 'archivo'">
                 <!-- Aviso tarjeta de crédito con auxiliar conjunto -->
-                <div class="csv-format-info" *ngIf="conciliacion?.auxiliarConjunto">
-                  <mat-icon>credit_card</mat-icon>
-                  <span>
-                    Esta cuenta tiene <strong>auxiliar conjunto</strong>. Puede subir múltiples extractos
-                    (uno por tarjeta). Cada extracto se agrega sin borrar los anteriores.
-                  </span>
-                </div>
+                <app-ayuda *ngIf="conciliacion?.auxiliarConjunto">
+                  <strong>Auxiliar conjunto:</strong> suba un extracto por tarjeta; cada uno se suma a los anteriores.
+                </app-ayuda>
 
                 <!-- Con configuración XLSX/XLS -->
-                <div class="csv-format-info" *ngIf="configuracionExtracto">
-                  <mat-icon>check_circle</mat-icon>
-                  <span>
-                    Se usará la configuración <strong>{{ configuracionExtracto.nombre }}</strong>
-                    para parsear el archivo <strong>{{ configuracionExtracto.tipoArchivo }}</strong>.
-                  </span>
-                </div>
+                <app-ayuda *ngIf="configuracionExtracto">
+                  Se usará la configuración <strong>{{ configuracionExtracto.nombre }}</strong> ({{ configuracionExtracto.tipoArchivo }}).
+                </app-ayuda>
                 <!-- Sin configuración: formato CSV estándar -->
-                <div class="csv-format-info csv-format-warn" *ngIf="!configuracionExtracto && conciliacion">
-                  <mat-icon>warning_amber</mat-icon>
-                  <span>
-                    No se encontró configuración de extracto para este banco.
-                    Se esperará un CSV con columnas: <strong>fecha, descripcion, monto, tipo_movimiento</strong>.
-                  </span>
-                </div>
-                <div class="csv-format-info" *ngIf="!conciliacion">
-                  <mat-icon>info_outline</mat-icon>
-                  <span>Columnas requeridas (CSV): <strong>fecha, descripcion, monto, tipo_movimiento</strong></span>
-                </div>
+                <app-ayuda tipo="aviso" *ngIf="!configuracionExtracto && conciliacion">
+                  Este banco no tiene configuración de extracto: se espera un CSV estándar.
+                  <span ayudaDetalle>Columnas: <strong>fecha, descripcion, monto, tipo_movimiento</strong>.</span>
+                </app-ayuda>
+                <app-ayuda *ngIf="!conciliacion">
+                  Columnas requeridas (CSV): <strong>fecha, descripcion, monto, tipo_movimiento</strong>
+                </app-ayuda>
 
                 <div class="upload-area" (click)="extractoInput.click()"
                      [class.has-file]="extractoFile || extractoFilesPendientes.length > 0">
@@ -305,12 +290,9 @@ interface GrupoTarjetas {
               </app-lectura-auxiliar-ia>
 
               <ng-container *ngIf="modoAuxiliar === 'archivo'">
-              <div class="csv-format-info">
-                <mat-icon>info_outline</mat-icon>
-                <span>
-                  <strong>CSV estándar:</strong> columnas fecha, descripcion, monto, tipo_movimiento
-                </span>
-              </div>
+              <app-ayuda>
+                <strong>CSV estándar:</strong> columnas fecha, descripcion, monto, tipo_movimiento
+              </app-ayuda>
 
               <div class="upload-area" (click)="auxiliarInput.click()"
                    [class.has-file]="auxiliarFile">

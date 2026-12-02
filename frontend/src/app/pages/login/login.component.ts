@@ -61,7 +61,7 @@ import { AuthService } from '../../core/auth.service';
               <mat-form-field appearance="outline" class="full-width">
                 <mat-label>Contraseña</mat-label>
                 <input matInput [type]="hidePassword ? 'password' : 'text'" formControlName="password">
-                <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword">
+                <button mat-icon-button [attr.aria-label]="hidePassword ? 'Mostrar contraseña' : 'Ocultar contraseña'" matSuffix type="button" (click)="hidePassword = !hidePassword">
                   <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
                 </button>
                 <mat-error *ngIf="form.get('password')?.hasError('required')">La contraseña es requerida</mat-error>

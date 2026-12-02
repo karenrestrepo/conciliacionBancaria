@@ -112,13 +112,13 @@ import { Conciliacion } from '../../core/models';
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef>Acciones</th>
             <td mat-cell *matCellDef="let row">
-              <button mat-icon-button
+              <button mat-icon-button aria-label="Ver sugerencias"
                       [routerLink]="['/sugerencias', row.id]"
                       matTooltip="Ver sugerencias"
                       *ngIf="row.estado !== 'BORRADOR'">
                 <mat-icon>rate_review</mat-icon>
               </button>
-              <button mat-icon-button
+              <button mat-icon-button aria-label="Cargar archivos"
                       [routerLink]="['/nueva-conciliacion', row.id]"
                       matTooltip="Cargar archivos"
                       *ngIf="row.estado === 'BORRADOR' && canUpload()">

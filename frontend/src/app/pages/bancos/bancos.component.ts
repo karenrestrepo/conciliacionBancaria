@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmarService } from '../../shared/confirmar.service';
 import { Banco } from '../../core/models';
 
 @Component({
@@ -136,7 +137,7 @@ import { Banco } from '../../core/models';
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let row">
-              <button mat-icon-button class="delete-btn"
+              <button mat-icon-button aria-label="Eliminar" class="delete-btn"
                       *ngIf="canCreate()"
                       [disabled]="eliminando === row.id"
                       (click)="eliminarBanco(row)"
@@ -300,7 +301,8 @@ export class BancosComponent implements OnInit {
   constructor(
     private api: ApiService,
     public auth: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private confirmar: ConfirmarService
   ) {
     this.bancoForm = this.fb.group({
       nombre: ['', [Validators.required, Validators.maxLength(150)]],
@@ -339,7 +341,15 @@ export class BancosComponent implements OnInit {
   }
 
   eliminarBanco(banco: Banco): void {
-    if (!confirm(`¿Eliminar el banco "${banco.nombre}"? Esta acción no se puede deshacer.`)) return;
+    this.confirmar.confirmar({
+      titulo: 'Eliminar banco',
+      mensaje: `¿Eliminar el banco "${banco.nombre}"? Esta acción no se puede deshacer.`,
+      accion: 'Eliminar',
+      peligro: true
+    }).subscribe(ok => { if (ok) this.borrarBanco(banco); });
+  }
+
+  private borrarBanco(banco: Banco): void {
     this.eliminando = banco.id;
     this.api.eliminarBanco(banco.id).subscribe({
       next: () => {

@@ -20,8 +20,7 @@ type Mensaje = MensajeChat;
     <div class="page-container">
       <h1 class="page-title">Asistente</h1>
       <p class="page-subtitle">
-        Consulta, crea conciliaciones, adjunta archivos y pide el PDF de pendientes. Las propuestas
-        se aplican solo cuando tú las confirmas.
+        Consulta, crea conciliaciones, adjunta archivos y pide el PDF de pendientes. Tú confirmas los cambios.
       </p>
 
       <div class="telegram" *ngIf="telegram?.disponible">

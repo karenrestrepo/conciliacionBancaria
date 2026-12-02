@@ -72,7 +72,7 @@ import { BreadcrumbsComponent } from './breadcrumbs.component';
           <a mat-list-item routerLink="/configuracion-extracto" routerLinkActive="active-link"
              *ngIf="canManageExtractos()">
             <mat-icon matListItemIcon>settings</mat-icon>
-            <span matListItemTitle>Configuración de extractos</span>
+            <span matListItemTitle>Formatos de extracto</span>
           </a>
 
           <div class="nav-section" *ngIf="auth.isAdmin()">Administración</div>

@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatStepperModule, MatStepper } from '@angular/material/stepper';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -37,7 +38,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
 @Component({
   selector: 'app-configuracion-extracto',
   standalone: true,
-  imports: [
+  imports: [AyudaComponent, AyudaDetalleDirective, 
     CommonModule, RouterModule, ReactiveFormsModule, FormsModule,
     MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatStepperModule,
@@ -51,7 +52,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
             <mat-icon>arrow_back</mat-icon>
             Bancos
           </button>
-          <h1 class="page-title">Configuración de Extractos</h1>
+          <h1 class="page-title">Formatos de extracto</h1>
           <p class="page-subtitle">Define cómo parsear archivos de extracto para cada banco</p>
         </div>
       </div>
@@ -170,17 +171,10 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
 
                 <!-- ── Modo ANCHO FIJO: columnas por posición, sin regex ─────────── -->
                 <ng-container *ngIf="esTxtAnchoFijo()">
-                  <div class="ancho-fijo-info">
-                    <div class="info-header">
-                      <mat-icon>info_outline</mat-icon>
-                      <strong>Columnas por posición de caracter</strong>
-                    </div>
-                    <p class="info-desc">
-                      Pegue abajo una línea real de ejemplo del extracto, luego defina para cada
-                      columna en qué posición de caracter empieza y termina (1 = primer caracter
-                      de la línea). Verá el texto que se extraería de esa línea en tiempo real.
-                    </p>
-                  </div>
+                  <app-ayuda>
+                    Pegue una línea real del extracto y defina en qué posición de carácter empieza y termina cada columna.
+                    <span ayudaDetalle>La posición 1 es el primer carácter de la línea. Verá en tiempo real el texto que se extraería.</span>
+                  </app-ayuda>
 
                   <mat-form-field appearance="outline" class="full-field">
                     <mat-label>Línea de ejemplo (pegar del extracto)</mat-label>
@@ -209,7 +203,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
                       <span class="col-preview" [matTooltip]="'Texto extraído de la línea de ejemplo'">
                         "{{ previewColumna(col) }}"
                       </span>
-                      <button mat-icon-button type="button" class="delete-btn" (click)="quitarColumna(i)">
+                      <button mat-icon-button aria-label="Quitar columna" matTooltip="Quitar columna" type="button" class="delete-btn" (click)="quitarColumna(i)">
                         <mat-icon>delete_outline</mat-icon>
                       </button>
                     </div>
@@ -586,11 +580,11 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
             <ng-container matColumnDef="acciones">
               <th mat-header-cell *matHeaderCellDef></th>
               <td mat-cell *matCellDef="let row">
-                <button mat-icon-button class="edit-btn" (click)="editar(row)"
+                <button mat-icon-button aria-label="Editar" class="edit-btn" (click)="editar(row)"
                         matTooltip="Editar" *ngIf="canManage()">
                   <mat-icon>edit</mat-icon>
                 </button>
-                <button mat-icon-button class="delete-btn" (click)="eliminar(row)"
+                <button mat-icon-button aria-label="Eliminar" class="delete-btn" (click)="eliminar(row)"
                         matTooltip="Eliminar" *ngIf="canManage()">
                   <mat-icon>delete_outline</mat-icon>
                 </button>

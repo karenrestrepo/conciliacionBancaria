@@ -103,7 +103,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let u">
-              <button mat-icon-button matTooltip="Editar" (click)="abrirFormulario(u)">
+              <button mat-icon-button aria-label="Editar" matTooltip="Editar" (click)="abrirFormulario(u)">
                 <mat-icon>edit</mat-icon>
               </button>
             </td>
@@ -123,7 +123,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
       <div class="form-card" *ngIf="modalAbierto">
         <div class="form-header">
           <h3>{{ editandoId ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
-          <button mat-icon-button (click)="cerrarFormulario()">
+          <button mat-icon-button aria-label="Cerrar formulario" matTooltip="Cerrar formulario" (click)="cerrarFormulario()">
             <mat-icon>close</mat-icon>
           </button>
         </div>
@@ -149,7 +149,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>{{ editandoId ? 'Nueva contraseña (dejar vacío para no cambiar)' : 'Contraseña' }}</mat-label>
               <input matInput [type]="hidePass ? 'password' : 'text'" formControlName="password">
-              <button mat-icon-button matSuffix type="button" (click)="hidePass = !hidePass">
+              <button mat-icon-button [attr.aria-label]="hidePass ? 'Mostrar contraseña' : 'Ocultar contraseña'" matSuffix type="button" (click)="hidePass = !hidePass">
                 <mat-icon>{{ hidePass ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
               <mat-hint *ngIf="!editandoId">Mínimo 8 caracteres</mat-hint>
@@ -182,7 +182,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
               </div>
             </div>
 
-            <div class="permisos-hint">Los permisos marcados corresponden a los valores por defecto del rol seleccionado. Puede habilitarlos o quitarlos según necesite.</div>
+            <div class="permisos-hint">Se marcan los permisos por defecto del rol; puede ajustarlos.</div>
 
             <div class="permisos-grid">
               <div *ngFor="let p of permisosAsignables" class="permiso-item">

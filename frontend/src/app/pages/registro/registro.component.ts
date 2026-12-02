@@ -133,7 +133,7 @@ import { AuthService } from '../../core/auth.service';
               <mat-form-field appearance="outline" class="full-width">
                 <mat-label>Contraseña</mat-label>
                 <input matInput [type]="hidePass ? 'password' : 'text'" formControlName="passwordAdmin">
-                <button mat-icon-button matSuffix type="button" (click)="hidePass = !hidePass">
+                <button mat-icon-button [attr.aria-label]="hidePass ? 'Mostrar contraseña' : 'Ocultar contraseña'" matSuffix type="button" (click)="hidePass = !hidePass">
                   <mat-icon>{{ hidePass ? 'visibility_off' : 'visibility' }}</mat-icon>
                 </button>
                 <mat-hint>Mínimo 8 caracteres</mat-hint>
@@ -144,7 +144,7 @@ import { AuthService } from '../../core/auth.service';
               <mat-form-field appearance="outline" class="full-width" style="margin-top:8px">
                 <mat-label>Confirmar contraseña</mat-label>
                 <input matInput [type]="hidePass2 ? 'password' : 'text'" formControlName="confirmarPassword">
-                <button mat-icon-button matSuffix type="button" (click)="hidePass2 = !hidePass2">
+                <button mat-icon-button [attr.aria-label]="hidePass2 ? 'Mostrar contraseña' : 'Ocultar contraseña'" matSuffix type="button" (click)="hidePass2 = !hidePass2">
                   <mat-icon>{{ hidePass2 ? 'visibility_off' : 'visibility' }}</mat-icon>
                 </button>
                 <mat-error *ngIf="formAdmin.hasError('passwordMismatch')">Las contraseñas no coinciden</mat-error>
