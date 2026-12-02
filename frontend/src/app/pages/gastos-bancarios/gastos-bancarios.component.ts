@@ -148,9 +148,9 @@ import { GastoBancario, Cuenta } from '../../core/models';
       margin-bottom: 24px;
     }
 
-    .back-btn { color: #6b7a8d; }
+    .back-btn { color: var(--cb-text-muted); }
     .page-title { font-size: 24px; font-weight: 600; color: #1a2332; margin: 0 0 2px; }
-    .page-subtitle { font-size: 13px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 13px; color: var(--cb-text-muted); margin: 0; }
 
     .info-card, .form-card, .list-card, .summary-card {
       border-radius: 10px !important;
@@ -158,7 +158,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
       margin-bottom: 20px;
     }
 
-    .info-card { background: #eff6ff !important; border: 1px solid #bfdbfe !important; }
+    .info-card { background: var(--cb-accent-faint) !important; border: 1px solid var(--cb-accent-line) !important; }
 
     .info-row {
       display: flex;
@@ -166,8 +166,8 @@ import { GastoBancario, Cuenta } from '../../core/models';
       align-items: flex-start;
     }
 
-    .info-icon { color: #3b82f6; margin-top: 2px; flex-shrink: 0; }
-    .info-text { margin: 0; font-size: 14px; color: #1e3a5f; line-height: 1.6; }
+    .info-icon { color: var(--cb-accent); margin-top: 2px; flex-shrink: 0; }
+    .info-text { margin: 0; font-size: 14px; color: var(--cb-accent-strong); line-height: 1.6; }
 
     mat-card-title { font-size: 15px !important; font-weight: 600 !important; color: #1a2332 !important; }
 
@@ -194,9 +194,9 @@ import { GastoBancario, Cuenta } from '../../core/models';
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 13px;
@@ -211,12 +211,12 @@ import { GastoBancario, Cuenta } from '../../core/models';
       align-items: center;
       gap: 8px;
       padding: 40px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       text-align: center;
     }
 
     .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; color: #b0bec5; }
-    .empty-state span { font-size: 13px; color: #94a3b8; }
+    .empty-state span { font-size: 13px; color: var(--cb-text-subtle); }
 
     .chips-container { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
 
@@ -240,22 +240,22 @@ import { GastoBancario, Cuenta } from '../../core/models';
       font-family: monospace;
     }
 
-    .chip-icon { font-size: 16px; width: 16px; height: 16px; color: #64748b; }
+    .chip-icon { font-size: 16px; width: 16px; height: 16px; color: var(--cb-text-muted); }
 
-    .delete-btn { color: #dc2626 !important; width: 32px; height: 32px; }
+    .delete-btn { color: var(--cb-danger) !important; width: 32px; height: 32px; }
 
-    .summary-card { background: #f0fdf4 !important; border: 1px solid #bbf7d0 !important; }
+    .summary-card { background: var(--cb-success-faint) !important; border: 1px solid var(--cb-success-line) !important; }
 
     .summary-row {
       display: flex;
       gap: 12px;
       align-items: flex-start;
       font-size: 14px;
-      color: #14532d;
+      color: var(--cb-success-text);
       line-height: 1.6;
     }
 
-    .summary-icon { color: #16a34a; flex-shrink: 0; margin-top: 2px; }
+    .summary-icon { color: var(--cb-success); flex-shrink: 0; margin-top: 2px; }
   `]
 })
 export class GastosBancariosComponent implements OnInit {

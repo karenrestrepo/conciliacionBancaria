@@ -235,7 +235,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
 
     .page-subtitle {
       font-size: 14px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin: 0;
     }
 
@@ -246,7 +246,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
       height: 42px;
     }
 
-    .new-btn:hover { background: #3d7ebf !important; }
+    .new-btn:hover { background: var(--cb-accent) !important; }
 
     .table-card, .form-card {
       background: #fff;
@@ -275,7 +275,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: #3d7ebf;
+      background: var(--cb-accent);
       color: #fff;
       display: flex;
       align-items: center;
@@ -286,7 +286,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
     }
 
     .user-name { font-weight: 500; font-size: 14px; color: #1a2332; }
-    .user-email { font-size: 12px; color: #6b7a8d; }
+    .user-email { font-size: 12px; color: var(--cb-text-muted); }
 
     .rol-badge {
       padding: 4px 10px;
@@ -297,11 +297,11 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
       letter-spacing: 0.5px;
     }
 
-    .rol-auxiliar { background: #e3f2fd; color: #1565c0; }
-    .rol-contador { background: #f3e5f5; color: #6a1b9a; }
-    .rol-finanzas { background: #e8f5e9; color: #2e7d32; }
+    .rol-auxiliar { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .rol-contador { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .rol-finanzas { background: var(--cb-success-soft); color: var(--cb-success); }
 
-    .permisos-count { font-size: 13px; color: #6b7a8d; }
+    .permisos-count { font-size: 13px; color: var(--cb-text-muted); }
 
     .estado-badge {
       padding: 4px 10px;
@@ -310,13 +310,13 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
       font-weight: 500;
     }
 
-    .activo { background: #e8f5e9; color: #2e7d32; }
-    .inactivo { background: #fce4ec; color: #c62828; }
+    .activo { background: var(--cb-success-soft); color: var(--cb-success); }
+    .inactivo { background: var(--cb-neutral-soft); color: var(--cb-danger); }
 
     .empty-state {
       text-align: center;
       padding: 60px 24px;
-      color: #8a9bb0;
+      color: var(--cb-text-subtle);
     }
 
     .empty-state mat-icon {
@@ -366,7 +366,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
 
     .permisos-hint {
       font-size: 12px;
-      color: #8a9bb0;
+      color: var(--cb-text-subtle);
       margin-bottom: 14px;
       line-height: 1.5;
     }
@@ -384,10 +384,10 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
     }
 
     .default-tag {
-      font-size: 10px;
+      font-size: 12px;
       padding: 2px 6px;
-      background: #e8f0fe;
-      color: #1a73e8;
+      background: var(--cb-accent-soft);
+      color: var(--cb-accent);
       border-radius: 4px;
       font-weight: 600;
     }
@@ -396,11 +396,11 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
+      color: var(--cb-danger);
       font-size: 13px;
       margin-bottom: 12px;
       padding: 10px 12px;
-      background: #ffeaea;
+      background: var(--cb-danger-faint);
       border-radius: 6px;
     }
 
@@ -413,7 +413,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
 
     th.mat-header-cell {
       font-weight: 600;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.5px;

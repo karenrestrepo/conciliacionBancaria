@@ -160,7 +160,7 @@ import { Banco } from '../../core/models';
     }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
     .form-card {
       border-radius: 10px !important;
@@ -194,9 +194,9 @@ import { Banco } from '../../core/models';
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 13px;
@@ -220,7 +220,7 @@ import { Banco } from '../../core/models';
       flex-direction: column;
       align-items: center;
       padding: 60px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       gap: 12px;
     }
 
@@ -233,7 +233,7 @@ import { Banco } from '../../core/models';
     .mat-mdc-header-cell {
       font-size: 12px !important;
       font-weight: 600 !important;
-      color: #6b7a8d !important;
+      color: var(--cb-text-muted) !important;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
@@ -255,12 +255,12 @@ import { Banco } from '../../core/models';
       font-weight: 500;
     }
 
-    .activo { background: #dcfce7; color: #166534; }
-    .inactivo { background: #fee2e2; color: #991b1b; }
+    .activo { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .inactivo { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
 
     .cuentas-btn {
-      border-color: #3d7ebf !important;
-      color: #3d7ebf !important;
+      border-color: var(--cb-accent) !important;
+      color: var(--cb-accent) !important;
       border-radius: 8px !important;
       height: 34px;
       font-size: 13px;
@@ -268,8 +268,8 @@ import { Banco } from '../../core/models';
     }
 
     .config-btn {
-      border-color: #6b7a8d !important;
-      color: #6b7a8d !important;
+      border-color: var(--cb-text-muted) !important;
+      color: var(--cb-text-muted) !important;
       border-radius: 8px !important;
       height: 34px;
       font-size: 13px;
@@ -277,11 +277,11 @@ import { Banco } from '../../core/models';
     }
 
     .delete-btn {
-      color: #dc2626 !important;
+      color: var(--cb-danger) !important;
     }
 
     .delete-btn:disabled {
-      color: #fca5a5 !important;
+      color: var(--cb-danger-line) !important;
     }
   `]
 })

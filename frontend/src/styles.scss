@@ -1,4 +1,67 @@
-@import '@angular/material/prebuilt-themes/indigo-pink.css';
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+// Paleta sobria: neutros (60%), marino (30%) y un único azul de acento (10%).
+$cb-azul: (
+  50: #eaf1f8, 100: #cfe0f0, 200: #aec9e4, 300: #8bb1d8, 400: #5f93c8,
+  500: #2f6aa3, 600: #295d90, 700: #234f7a, 800: #1d4266, 900: #173452,
+  contrast: (
+    50: rgba(0, 0, 0, 0.87), 100: rgba(0, 0, 0, 0.87), 200: rgba(0, 0, 0, 0.87),
+    300: rgba(0, 0, 0, 0.87), 400: rgba(0, 0, 0, 0.87),
+    500: #fff, 600: #fff, 700: #fff, 800: #fff, 900: #fff,
+  )
+);
+
+$cb-tema: mat.define-light-theme((
+  color: (
+    primary: mat.define-palette($cb-azul, 500),
+    accent: mat.define-palette($cb-azul, 500),
+    warn: mat.define-palette(mat.$red-palette, 700),
+  ),
+  typography: mat.define-typography-config($font-family: 'Roboto, sans-serif'),
+  density: 0,
+));
+
+@include mat.all-component-themes($cb-tema);
+
+:root {
+  // Base
+  --cb-bg: #f4f6f9;
+  --cb-surface: #fff;
+  --cb-border: #e3e6eb;
+  --cb-text: #1a2332;
+  --cb-text-strong: #374151;
+  --cb-text-muted: #4f5b6b;   // texto secundario (contraste > 6:1 sobre el fondo)
+  --cb-text-subtle: #667385;  // pistas y marcadores (contraste > 4.5:1 sobre blanco)
+  --cb-neutral-soft: #e9edf2;
+
+  // Acento único
+  --cb-accent: #2f6aa3;
+  --cb-accent-strong: #234f7a;
+  --cb-accent-soft: #e3edf7;
+  --cb-accent-faint: #f1f6fb;
+  --cb-accent-line: #b9cfe5;
+
+  // Estados (apagados; siempre acompañados de texto o icono)
+  --cb-success: #2e7d52;
+  --cb-success-text: #1f5f3f;
+  --cb-success-soft: #e4f1ea;
+  --cb-success-faint: #f1f8f4;
+  --cb-success-line: #bcdcc9;
+
+  --cb-warning: #a8691a;
+  --cb-warning-text: #7a4a12;
+  --cb-warning-soft: #f6efdf;
+  --cb-warning-faint: #faf6ec;
+  --cb-warning-line: #e6d3a8;
+
+  --cb-danger: #b3372f;
+  --cb-danger-text: #8a2a24;
+  --cb-danger-soft: #f8e9e8;
+  --cb-danger-faint: #fbf2f1;
+  --cb-danger-line: #efcdca;
+}
 
 * {
   box-sizing: border-box;
@@ -7,15 +70,21 @@
 }
 
 body {
-  font-family: 'Inter', 'Roboto', sans-serif;
-  background: #f4f6f9;
-  color: #1a2332;
+  font-family: 'Roboto', sans-serif;
+  background: var(--cb-bg);
+  color: var(--cb-text);
+}
+
+// Foco visible para quien navega con teclado
+:focus-visible {
+  outline: 2px solid var(--cb-accent);
+  outline-offset: 2px;
 }
 
 .mat-mdc-card { border-radius: 10px !important; }
 
 .snack-success .mdc-snackbar__surface {
-  background: #22c55e !important;
+  background: var(--cb-success) !important;
 }
 
 ::-webkit-scrollbar { width: 6px; }

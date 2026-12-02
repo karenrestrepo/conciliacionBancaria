@@ -609,11 +609,11 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
 
     .page-header { margin-bottom: 24px; }
 
-    .back-btn, .back-step-btn { color: #6b7a8d; gap: 4px; }
+    .back-btn, .back-step-btn { color: var(--cb-text-muted); gap: 4px; }
     .back-btn { margin-bottom: 8px; padding: 0; }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
     .stepper-card, .table-card {
       border-radius: 10px !important;
@@ -644,11 +644,11 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
       display: flex;
       align-items: center;
       gap: 10px;
-      background: #e8f4fd;
-      border: 1px solid #90caf9;
+      background: var(--cb-accent-faint);
+      border: 1px solid var(--cb-accent-line);
       border-radius: 8px;
       padding: 14px 18px;
-      color: #1565c0;
+      color: var(--cb-accent-strong);
       font-size: 14px;
       margin-bottom: 16px;
     }
@@ -668,7 +668,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
     }
 
     .save-btn {
-      background: #3d7ebf !important;
+      background: var(--cb-accent) !important;
       color: #fff !important;
       border-radius: 8px !important;
       gap: 6px;
@@ -680,9 +680,9 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 13px;
@@ -694,7 +694,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center;
-      padding: 40px; color: #6b7a8d; gap: 12px;
+      padding: 40px; color: var(--cb-text-muted); gap: 12px;
     }
 
     .empty-state mat-icon { font-size: 48px; width: 48px; height: 48px; color: #b0bec5; }
@@ -705,7 +705,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
 
     .mat-mdc-header-cell {
       font-size: 12px !important; font-weight: 600 !important;
-      color: #6b7a8d !important; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--cb-text-muted) !important; text-transform: uppercase; letter-spacing: 0.5px;
     }
 
     .mat-mdc-cell { font-size: 14px; color: #1a2332; padding: 12px 16px !important; }
@@ -717,19 +717,19 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
     .tipo-chip, .todas-chip, .activo-chip {
       padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500;
     }
-    .tipo-csv   { background: #dbeafe; color: #1e40af; }
+    .tipo-csv   { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
     .tipo-txt   { background: #f3f4f6; color: #374151; }
-    .tipo-xls, .activo     { background: #dcfce7; color: #166534; }
-    .tipo-xlsx  { background: #d1fae5; color: #065f46; }
-    .tipo-pdf, .inactivo   { background: #fee2e2; color: #991b1b; }
-    .todas-chip { background: #fef3c7; color: #92400e; }
+    .tipo-xls, .activo     { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .tipo-xlsx  { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .tipo-pdf, .inactivo   { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
+    .todas-chip { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
 
-    .edit-btn { color: #3d7ebf; }
-    .delete-btn { color: #e53935; }
+    .edit-btn { color: var(--cb-accent); }
+    .delete-btn { color: var(--cb-danger); }
 
     .ancho-fijo-info {
-      background: #f0f4ff;
-      border: 1px solid #c7d7f5;
+      background: var(--cb-accent-faint);
+      border: 1px solid var(--cb-accent-line);
       border-radius: 8px;
       padding: 14px 18px;
       margin-bottom: 18px;
@@ -738,7 +738,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
     }
     .info-header {
       display: flex; align-items: center; gap: 8px;
-      color: #1e40af; font-size: 14px; margin-bottom: 8px;
+      color: var(--cb-accent-strong); font-size: 14px; margin-bottom: 8px;
     }
     .info-desc { margin: 0; color: #374151; line-height: 1.5; }
 
@@ -755,7 +755,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
       padding: 4px 8px; border-radius: 4px; flex: 1; color: #1a2332;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .add-col-btn { color: #3d7ebf; margin-bottom: 8px; }
+    .add-col-btn { color: var(--cb-accent); margin-bottom: 8px; }
 
     .prueba-card {
       background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
@@ -769,19 +769,19 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
       display: flex; align-items: flex-start; gap: 10px;
       padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
     }
-    .cuadre-card.ok { background: #dcfce7; color: #166534; }
-    .cuadre-card.fail { background: #fef2f2; color: #991b1b; }
+    .cuadre-card.ok { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .cuadre-card.fail { background: var(--cb-danger-faint); color: var(--cb-danger-text); }
     .cuadre-cifras { margin-top: 4px; font-size: 12px; }
 
     .advertencias { margin-bottom: 12px; }
     .advertencia-item {
       display: flex; align-items: center; gap: 6px; font-size: 12px;
-      color: #92400e; background: #fef3c7; padding: 6px 10px; border-radius: 6px; margin-bottom: 4px;
+      color: var(--cb-warning-text); background: var(--cb-warning-soft); padding: 6px 10px; border-radius: 6px; margin-bottom: 4px;
     }
-    .preview-total { font-size: 13px; color: #6b7a8d; margin: 8px 0; }
-    .cuadre-hint { display: block; font-size: 12px; color: #6b7a8d; margin-top: 4px; }
-    .hint-ok { color: #166534 !important; }
-    .hint-fail { color: #e53935 !important; }
+    .preview-total { font-size: 13px; color: var(--cb-text-muted); margin: 8px 0; }
+    .cuadre-hint { display: block; font-size: 12px; color: var(--cb-text-muted); margin-top: 4px; }
+    .hint-ok { color: var(--cb-success-text) !important; }
+    .hint-fail { color: var(--cb-danger) !important; }
   `]
 })
 export class ConfiguracionExtractoComponent implements OnInit {

@@ -113,23 +113,23 @@ const EXTENSIONES = ['.pdf', '.xlsx', '.xls', '.csv', '.txt', '.htm', '.html', '
       display: flex; align-items: center; gap: 8px; border-radius: 8px;
       padding: 12px 16px; margin-bottom: 12px; font-size: 13px;
     }
-    .aviso { background: #f0f7ff; border: 1px solid #bfdbfe; color: #1e40af; }
-    .error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    .aviso { background: var(--cb-accent-faint); border: 1px solid var(--cb-accent-line); color: var(--cb-accent-strong); }
+    .error { background: var(--cb-danger-faint); border: 1px solid var(--cb-danger-line); color: var(--cb-danger); }
     .selector { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    .nombre { font-size: 13px; color: #6b7a8d; flex: 1; }
+    .nombre { font-size: 13px; color: var(--cb-text-muted); flex: 1; }
     .leer, .aprobar { background: #1a2332 !important; color: #fff !important; }
     .leer:disabled, .aprobar:disabled { opacity: 0.45; }
-    .nota { font-size: 13px; color: #6b7a8d; }
+    .nota { font-size: 13px; color: var(--cb-text-muted); }
     .estado { border-radius: 8px; padding: 12px 16px; margin: 16px 0 12px; font-size: 14px; font-weight: 600; }
-    .estado-CARGADO { background: #f0fdf4; color: #166534; }
-    .estado-RECHAZADO { background: #fef2f2; color: #b91c1c; }
-    .estado-REQUIERE_CONFIRMACION { background: #fffbeb; color: #92400e; }
-    summary { cursor: pointer; font-size: 13px; color: #3d7ebf; margin-bottom: 8px; }
+    .estado-CARGADO { background: var(--cb-success-faint); color: var(--cb-success-text); }
+    .estado-RECHAZADO { background: var(--cb-danger-faint); color: var(--cb-danger); }
+    .estado-REQUIERE_CONFIRMACION { background: var(--cb-warning-faint); color: var(--cb-warning-text); }
+    summary { cursor: pointer; font-size: 13px; color: var(--cb-accent); margin-bottom: 8px; }
     .lista { border-radius: 8px; padding: 10px 14px 10px 32px; font-size: 13px; }
-    .errores { background: #fef2f2; color: #b91c1c; }
-    .advertencias { background: #fffbeb; color: #92400e; }
+    .errores { background: var(--cb-danger-faint); color: var(--cb-danger); }
+    .advertencias { background: var(--cb-warning-faint); color: var(--cb-warning-text); }
     .resumen { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-    .resumen dt { font-size: 12px; color: #6b7a8d; }
+    .resumen dt { font-size: 12px; color: var(--cb-text-muted); }
     .resumen dd { margin: 0; font-size: 14px; font-weight: 600; color: #1a2332; }
     .tabla { max-height: 320px; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 12px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }

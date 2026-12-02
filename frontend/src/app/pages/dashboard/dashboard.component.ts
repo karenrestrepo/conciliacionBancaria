@@ -184,7 +184,7 @@ import { MetricasResumen } from '../../core/models';
 
     .page-subtitle {
       font-size: 14px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin: 0;
     }
 
@@ -230,10 +230,10 @@ import { MetricasResumen } from '../../core/models';
     }
 
     .kpi-icon-wrap mat-icon { color: #fff; font-size: 22px; }
-    .blue { background: #3d7ebf; }
-    .amber { background: #f59e0b; }
-    .orange { background: #f97316; }
-    .green { background: #22c55e; }
+    .blue { background: var(--cb-accent); }
+    .amber { background: var(--cb-text-subtle); }
+    .orange { background: var(--cb-warning); }
+    .green { background: var(--cb-success); }
 
     .kpi-value {
       display: block;
@@ -246,7 +246,7 @@ import { MetricasResumen } from '../../core/models';
     .kpi-label {
       display: block;
       font-size: 12px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin-top: 4px;
     }
 
@@ -288,11 +288,11 @@ import { MetricasResumen } from '../../core/models';
       padding: 14px 0;
     }
 
-    .stat-label { font-size: 14px; color: #6b7a8d; }
+    .stat-label { font-size: 14px; color: var(--cb-text-muted); }
     .stat-value { font-size: 16px; font-weight: 600; color: #1a2332; }
-    .green-text { color: #22c55e !important; }
-    .red-text { color: #e53935 !important; }
-    .amber-text { color: #f59e0b !important; }
+    .green-text { color: var(--cb-success) !important; }
+    .red-text { color: var(--cb-danger) !important; }
+    .amber-text { color: var(--cb-warning) !important; }
 
     mat-card-title { font-size: 15px !important; font-weight: 600 !important; color: #1a2332 !important; }
   `]
@@ -305,7 +305,7 @@ export class DashboardComponent implements OnInit {
     labels: ['Borrador', 'En Revisión', 'Cerradas'],
     datasets: [{
       data: [0, 0, 0],
-      backgroundColor: ['#f59e0b', '#f97316', '#22c55e'],
+      backgroundColor: ['#8a97a8', '#a8691a', '#2e7d52'], // Chart.js (canvas) no admite var()
       borderWidth: 0
     }]
   };
@@ -315,7 +315,7 @@ export class DashboardComponent implements OnInit {
     datasets: [{
       label: 'Sugerencias',
       data: [0, 0, 0],
-      backgroundColor: ['#22c55e', '#e53935', '#f59e0b'],
+      backgroundColor: ['#2e7d52', '#b3372f', '#a8691a'], // Chart.js (canvas) no admite var()
       borderRadius: 6,
       borderSkipped: false
     }]

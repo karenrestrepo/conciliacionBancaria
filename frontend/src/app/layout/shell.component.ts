@@ -168,7 +168,7 @@ import { AuthService } from '../core/auth.service';
 
     .user-role {
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       color: #8a9bb0;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -180,10 +180,17 @@ import { AuthService } from '../core/auth.service';
     }
 
     .nav-list a {
-      color: #b0bec5;
+      color: #d5dde6;
       border-radius: 0;
       margin: 2px 0;
       height: 48px;
+      /* Angular Material pinta el texto con sus propias variables (oscuras);
+         se sobrescriben para que se lea sobre el fondo marino. */
+      --mdc-list-list-item-label-text-color: #d5dde6;
+      --mdc-list-list-item-hover-label-text-color: #fff;
+      --mdc-list-list-item-focus-label-text-color: #fff;
+      --mdc-list-list-item-leading-icon-color: #d5dde6;
+      --mdc-list-list-item-hover-leading-icon-color: #fff;
     }
 
     .nav-list a:hover {
@@ -195,6 +202,13 @@ import { AuthService } from '../core/auth.service';
       background: rgba(61, 126, 191, 0.25);
       color: #fff;
       border-left: 3px solid #3d7ebf;
+      --mdc-list-list-item-label-text-color: #fff;
+      --mdc-list-list-item-leading-icon-color: #fff;
+    }
+
+    .nav-list a ::ng-deep .mdc-list-item__primary-text {
+      color: inherit;
+      font-size: 14px;
     }
 
     .nav-list mat-icon {
@@ -207,14 +221,16 @@ import { AuthService } from '../core/auth.service';
 
     .logout-btn {
       width: 100%;
-      color: #8a9bb0;
+      color: #d5dde6;
+      --mdc-text-button-label-text-color: #d5dde6;
+      --mat-text-button-state-layer-color: #fff;
       justify-content: flex-start;
       padding: 0 20px;
       height: 48px;
       gap: 12px;
     }
 
-    .logout-btn:hover { color: #fff; }
+    .logout-btn:hover { color: #fff; --mdc-text-button-label-text-color: #fff; }
 
     .main-content {
       background: #f4f6f9;

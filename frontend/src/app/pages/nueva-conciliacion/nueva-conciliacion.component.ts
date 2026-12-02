@@ -401,9 +401,9 @@ interface GrupoTarjetas {
     }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
-    .back-btn { color: #6b7a8d; gap: 4px; }
+    .back-btn { color: var(--cb-text-muted); gap: 4px; }
 
     .stepper { background: transparent !important; }
 
@@ -414,7 +414,7 @@ interface GrupoTarjetas {
     }
 
     mat-card-title { font-size: 16px !important; font-weight: 600 !important; color: #1a2332 !important; }
-    mat-card-subtitle { font-size: 13px !important; color: #6b7a8d !important; }
+    mat-card-subtitle { font-size: 13px !important; color: var(--cb-text-muted) !important; }
 
     .banco-field { width: 260px; margin-top: 16px; }
     .cuenta-field { width: 340px; margin-top: 16px; }
@@ -424,37 +424,37 @@ interface GrupoTarjetas {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #f0f7ff;
-      border: 1px solid #bfdbfe;
+      background: var(--cb-accent-faint);
+      border: 1px solid var(--cb-accent-line);
       border-radius: 8px;
       padding: 12px 16px;
       margin: 16px 0;
       font-size: 13px;
-      color: #1e40af;
+      color: var(--cb-accent-strong);
     }
 
-    .csv-format-info mat-icon { font-size: 18px; color: #3d7ebf; }
-    .csv-format-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-    .csv-format-warn mat-icon { color: #d97706; }
+    .csv-format-info mat-icon { font-size: 18px; color: var(--cb-accent); }
+    .csv-format-warn { background: var(--cb-warning-faint); border-color: var(--cb-warning-line); color: var(--cb-warning-text); }
+    .csv-format-warn mat-icon { color: var(--cb-warning); }
 
     .modo-extracto { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-    .modo-extracto .activo { background: #f0f7ff; border-color: #3d7ebf; color: #1e40af; }
+    .modo-extracto .activo { background: var(--cb-accent-faint); border-color: var(--cb-accent); color: var(--cb-accent-strong); }
 
     .tc-aviso {
       display: flex; align-items: flex-start; gap: 8px;
-      background: #fce7f3; border: 1px solid #fbcfe8;
+      background: var(--cb-neutral-soft); border: 1px solid var(--cb-border);
       border-radius: 8px; padding: 10px 14px;
-      font-size: 13px; color: #9d174d; margin-top: 8px;
+      font-size: 13px; color: var(--cb-text-strong); margin-top: 8px;
     }
-    .tc-aviso mat-icon { font-size: 18px; color: #be185d; flex-shrink: 0; }
+    .tc-aviso mat-icon { font-size: 18px; color: var(--cb-text-strong); flex-shrink: 0; }
 
     .opcion-tc-inner {
       display: flex; align-items: center; gap: 8px;
     }
-    .tc-icon { font-size: 18px; color: #9d174d; }
+    .tc-icon { font-size: 18px; color: var(--cb-text-strong); }
     .tc-count {
-      margin-left: 6px; font-size: 11px; color: #9d174d;
-      background: #fce7f3; padding: 1px 6px; border-radius: 10px;
+      margin-left: 6px; font-size: 12px; color: var(--cb-text-strong);
+      background: var(--cb-neutral-soft); padding: 1px 6px; border-radius: 10px;
     }
 
     .upload-area {
@@ -464,16 +464,16 @@ interface GrupoTarjetas {
       text-align: center;
       cursor: pointer;
       transition: all 0.2s;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin: 8px 0 16px;
     }
 
-    .upload-area:hover { border-color: #3d7ebf; background: #f0f7ff; color: #3d7ebf; }
+    .upload-area:hover { border-color: var(--cb-accent); background: var(--cb-accent-faint); color: var(--cb-accent); }
 
     .upload-area.has-file {
-      border-color: #22c55e;
-      background: #f0fdf4;
-      color: #166534;
+      border-color: var(--cb-success);
+      background: var(--cb-success-faint);
+      color: var(--cb-success-text);
     }
 
     .upload-area mat-icon { display: block; font-size: 36px; width: 36px; height: 36px; margin: 0 auto 8px; }
@@ -484,7 +484,7 @@ interface GrupoTarjetas {
       display: flex;
       justify-content: space-between;
       font-size: 13px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin-bottom: 8px;
     }
 
@@ -494,18 +494,18 @@ interface GrupoTarjetas {
       margin-top: 6px;
     }
 
-    .job-pending { color: #6b7a8d; }
-    .job-progress-status { color: #3d7ebf; }
-    .job-completed { color: #22c55e; }
-    .job-failed { color: #e53935; }
+    .job-pending { color: var(--cb-text-muted); }
+    .job-progress-status { color: var(--cb-accent); }
+    .job-completed { color: var(--cb-success); }
+    .job-failed { color: var(--cb-danger); }
 
     .success-info {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #166534;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
+      color: var(--cb-success-text);
+      background: var(--cb-success-faint);
+      border: 1px solid var(--cb-success-line);
       border-radius: 8px;
       padding: 12px 16px;
       font-size: 14px;
@@ -516,9 +516,9 @@ interface GrupoTarjetas {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 12px 16px;
       font-size: 14px;
@@ -541,7 +541,7 @@ interface GrupoTarjetas {
     }
 
     .next-btn {
-      background: #3d7ebf !important;
+      background: var(--cb-accent) !important;
       color: #fff !important;
       border-radius: 8px !important;
       height: 42px;
@@ -563,11 +563,11 @@ interface GrupoTarjetas {
       font-size: 64px;
       width: 64px;
       height: 64px;
-      color: #22c55e;
+      color: var(--cb-success);
     }
 
     .complete-state h2 { font-size: 22px; color: #1a2332; margin: 16px 0 8px; }
-    .complete-state p { color: #6b7a8d; font-size: 15px; margin: 0 0 8px; }
+    .complete-state p { color: var(--cb-text-muted); font-size: 15px; margin: 0 0 8px; }
 
     .complete-actions {
       display: flex;

@@ -311,29 +311,29 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
     .page-container { padding: 32px; max-width: 960px; }
     .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
     .page-title { font-size: 24px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 13px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 13px; color: var(--cb-text-muted); margin: 0; }
     .header-actions { display: flex; align-items: center; gap: 10px; }
-    .back-btn { color: #6b7a8d; }
-    .reporte-btn { display: flex; align-items: center; gap: 6px; color: #5b21b6; border-color: #c4b5fd; }
+    .back-btn { color: var(--cb-text-muted); }
+    .reporte-btn { display: flex; align-items: center; gap: 6px; color: var(--cb-accent); border-color: var(--cb-accent-line); }
     .reporte-btn mat-spinner { display: inline-block; }
     .loading-container { display: flex; justify-content: center; padding: 40px; }
 
     .summary-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
     .count-badge { padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; }
-    .count-badge.pending    { background: #fef3c7; color: #92400e; }
-    .count-badge.incomplete, .estado-badge.incompleto { background: #fee2e2; color: #991b1b; }
-    .count-badge.dragged, .estado-badge.arrastrada { background: #e0e7ff; color: #3730a3; }
+    .count-badge.pending    { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
+    .count-badge.incomplete, .estado-badge.incompleto { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
+    .count-badge.dragged, .estado-badge.arrastrada { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
     .count-badge.historical, .hist-badge { background: #f3f4f6; color: #374151; }
 
-    .gastos-card { margin-bottom: 20px; border-left: 4px solid #f59e0b !important; border-radius: 10px !important; box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important; }
+    .gastos-card { margin-bottom: 20px; border-left: 4px solid var(--cb-warning) !important; border-radius: 10px !important; box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important; }
     .gastos-row { display: flex; align-items: center; gap: 16px; }
-    .gastos-icon { font-size: 32px; width: 32px; height: 32px; color: #f59e0b; }
-    .gastos-label { margin: 0 0 4px; font-size: 13px; color: #6b7a8d; }
-    .gastos-monto { margin: 0; font-size: 22px; font-weight: 700; color: #92400e; }
+    .gastos-icon { font-size: 32px; width: 32px; height: 32px; color: var(--cb-warning); }
+    .gastos-label { margin: 0 0 4px; font-size: 13px; color: var(--cb-text-muted); }
+    .gastos-monto { margin: 0; font-size: 22px; font-weight: 700; color: var(--cb-warning-text); }
 
     .partida-card { margin-bottom: 14px; }
     .partida-card mat-card { border-radius: 10px !important; box-shadow: 0 2px 6px rgba(0,0,0,0.06) !important; }
-    .partida-card.incompleto mat-card { border-left: 4px solid #ef4444 !important; }
+    .partida-card.incompleto mat-card { border-left: 4px solid var(--cb-danger) !important; }
     .partida-card.resuelta mat-card { opacity: 0.65; }
     .partida-card.historica mat-card { border: 1px dashed #d1d5db !important; background: #fafafa; }
 
@@ -342,13 +342,13 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
 
     .origen-badge { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; }
     .origen-badge mat-icon { font-size: 15px; width: 15px; height: 15px; }
-    .origen-badge.bancario, .otra-badge.bancario { background: #dbeafe; color: #1e40af; }
-    .origen-badge.contable, .otra-badge.contable { background: #ede9fe; color: #5b21b6; }
-    .partida-id { font-size: 12px; color: #9ca3af; }
-    .hist-badge { padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+    .origen-badge.bancario, .otra-badge.bancario { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .origen-badge.contable, .otra-badge.contable { background: var(--cb-neutral-soft); color: var(--cb-text-strong); }
+    .partida-id { font-size: 12px; color: var(--cb-text-subtle); }
+    .hist-badge { padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; }
 
     .estado-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; margin-left: auto; }
-    .estado-badge.pendiente  { background: #fef3c7; color: #b45309; }
+    .estado-badge.pendiente  { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
 
     .mov-detalle {
       display: flex; gap: 20px; flex-wrap: wrap; align-items: center;
@@ -356,93 +356,93 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
       padding: 10px 14px; margin-bottom: 10px;
     }
     .mov-detalle-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #374151; }
-    .mov-detalle-item mat-icon { font-size: 15px; width: 15px; height: 15px; color: #9ca3af; }
+    .mov-detalle-item mat-icon { font-size: 15px; width: 15px; height: 15px; color: var(--cb-text-subtle); }
     .mov-desc-text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tarjeta-tag {
-      background: #f3f4f6; color: #4b5563; font-size: 11px; font-weight: 600;
+      background: #f3f4f6; color: #4b5563; font-size: 12px; font-weight: 600;
       padding: 2px 8px; border-radius: 10px; letter-spacing: 0.5px;
     }
     .tarjeta-tag-inline {
-      font-size: 11px; color: #9ca3af; margin-left: 6px; white-space: nowrap;
+      font-size: 12px; color: var(--cb-text-subtle); margin-left: 6px; white-space: nowrap;
     }
     .mov-monto { font-weight: 600; }
-    .mov-monto.debito,  .otra-monto.debito  { color: #dc2626; }
-    .mov-monto.credito, .otra-monto.credito { color: #16a34a; }
+    .mov-monto.debito,  .otra-monto.debito  { color: var(--cb-danger); }
+    .mov-monto.credito, .otra-monto.credito { color: var(--cb-success); }
 
     .nota-incompleto {
       display: flex; align-items: center; gap: 8px;
-      background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;
-      padding: 8px 14px; font-size: 13px; color: #991b1b; margin-bottom: 10px;
+      background: var(--cb-danger-faint); border: 1px solid var(--cb-danger-line); border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; color: var(--cb-danger-text); margin-bottom: 10px;
     }
-    .nota-incompleto mat-icon { font-size: 16px; width: 16px; height: 16px; color: #ef4444; flex-shrink: 0; }
+    .nota-incompleto mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--cb-danger); flex-shrink: 0; }
     .nota-resuelta { display: flex; align-items: center; gap: 8px; border-radius: 8px; padding: 8px 14px; font-size: 13px; margin-bottom: 8px; }
     .nota-resuelta mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
-    .nota-resuelta.arrastrada { background: #ede9fe; border: 1px solid #c4b5fd; color: #5b21b6; }
+    .nota-resuelta.arrastrada { background: var(--cb-accent-soft); border: 1px solid var(--cb-accent-line); color: var(--cb-accent); }
 
     .acciones-row { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
     .accion-toggle {
       display: inline-flex; align-items: center; gap: 6px;
       border: 1px solid #d1d5db; border-radius: 8px;
-      background: #fff; color: #6b7a8d; padding: 6px 14px;
+      background: #fff; color: var(--cb-text-muted); padding: 6px 14px;
       font-size: 13px; cursor: pointer; transition: all 0.15s;
     }
     .accion-toggle mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .accion-toggle:hover { border-color: #5b21b6; color: #5b21b6; background: #f5f3ff; }
-    .accion-toggle.activo { border-color: #5b21b6; color: #5b21b6; background: #ede9fe; }
-    .accion-toggle.cruzar-toggle:hover { border-color: #1d4ed8; color: #1d4ed8; background: #eff6ff; }
-    .accion-toggle.cruzar-toggle.activo { border-color: #1d4ed8; color: #1d4ed8; background: #dbeafe; }
+    .accion-toggle:hover { border-color: var(--cb-accent); color: var(--cb-accent); background: var(--cb-accent-faint); }
+    .accion-toggle.activo { border-color: var(--cb-accent); color: var(--cb-accent); background: var(--cb-accent-soft); }
+    .accion-toggle.cruzar-toggle:hover { border-color: var(--cb-accent-strong); color: var(--cb-accent-strong); background: var(--cb-accent-faint); }
+    .accion-toggle.cruzar-toggle.activo { border-color: var(--cb-accent-strong); color: var(--cb-accent-strong); background: var(--cb-accent-soft); }
 
     .proximo-form { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
     .field-periodo { width: 220px; }
-    .arrastrar-btn { background: #5b21b6 !important; color: #fff !important; border-radius: 8px !important; height: 42px; }
+    .arrastrar-btn { background: var(--cb-accent) !important; color: #fff !important; border-radius: 8px !important; height: 42px; }
 
     /* Panel de cruce inline */
     .cruzar-panel {
       margin-top: 12px;
-      background: #f0f7ff;
-      border: 1px solid #bfdbfe;
+      background: var(--cb-accent-faint);
+      border: 1px solid var(--cb-accent-line);
       border-radius: 10px;
       padding: 16px;
     }
     .gasto-btn {
-      border-color: #f59e0b !important; color: #92400e !important;
-      background: #fffbeb !important; border-radius: 8px !important;
+      border-color: var(--cb-warning) !important; color: var(--cb-warning-text) !important;
+      background: var(--cb-warning-faint) !important; border-radius: 8px !important;
       font-weight: 500 !important; margin-bottom: 16px;
       display: flex; align-items: center; gap: 6px;
     }
     .gasto-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .cruzar-subtitle { font-size: 13px; color: #374151; margin: 0 0 10px; font-weight: 500; }
-    .cruzar-empty { font-size: 13px; color: #6b7a8d; margin: 8px 0 0; }
+    .cruzar-empty { font-size: 13px; color: var(--cb-text-muted); margin: 8px 0 0; }
 
     .otra-partida {
       display: flex; align-items: center; gap: 10px;
       background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
       padding: 8px 12px; margin-bottom: 6px; cursor: pointer; transition: all 0.12s;
     }
-    .otra-partida:hover { border-color: #93c5fd; background: #f0f7ff; }
-    .otra-partida.seleccionada { border-color: #2563eb; background: #eff6ff; }
-    .otra-badge { padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+    .otra-partida:hover { border-color: var(--cb-accent-line); background: var(--cb-accent-faint); }
+    .otra-partida.seleccionada { border-color: var(--cb-accent); background: var(--cb-accent-faint); }
+    .otra-badge { padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
     .otra-desc { flex: 1; font-size: 13px; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .otra-monto { font-size: 13px; font-weight: 600; flex-shrink: 0; }
 
     .cruzar-resumen {
       margin-top: 12px; padding: 12px; background: #fff;
-      border: 1px solid #bfdbfe; border-radius: 8px;
+      border: 1px solid var(--cb-accent-line); border-radius: 8px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .cruzar-resumen-montos { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: #374151; }
-    .diferencia { color: #dc2626; }
-    .diferencia.cero { color: #16a34a; }
-    .confirmar-btn { background: #1d4ed8 !important; color: #fff !important; border-radius: 8px !important; display: flex; align-items: center; gap: 6px; }
+    .diferencia { color: var(--cb-danger); }
+    .diferencia.cero { color: var(--cb-success); }
+    .confirmar-btn { background: var(--cb-accent-strong) !important; color: #fff !important; border-radius: 8px !important; display: flex; align-items: center; gap: 6px; }
     .confirmar-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
 
-.empty-state { text-align: center; padding: 60px; color: #9ca3af; }
-    .empty-state mat-icon { font-size: 48px; width: 48px; height: 48px; display: block; margin: 0 auto 12px; color: #22c55e; }
+.empty-state { text-align: center; padding: 60px; color: var(--cb-text-subtle); }
+    .empty-state mat-icon { font-size: 48px; width: 48px; height: 48px; display: block; margin: 0 auto 12px; color: var(--cb-success); }
     .section-divider { margin: 32px 0 24px; }
     .historicas-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
-    .historicas-header mat-icon { color: #6b7a8d; margin-top: 4px; font-size: 22px; }
+    .historicas-header mat-icon { color: var(--cb-text-muted); margin-top: 4px; font-size: 22px; }
     .historicas-title { font-size: 17px; font-weight: 600; color: #374151; margin: 0 0 4px; }
-    .historicas-subtitle { font-size: 13px; color: #6b7a8d; margin: 0; }
+    .historicas-subtitle { font-size: 13px; color: var(--cb-text-muted); margin: 0; }
   `]
 })
 export class PartidasComponent implements OnInit {

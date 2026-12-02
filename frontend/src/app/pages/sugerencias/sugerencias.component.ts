@@ -381,27 +381,27 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
     }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
     .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
-    .back-btn { color: #6b7a8d; border-color: #d1d5db !important; border-radius: 8px !important; }
+    .back-btn { color: var(--cb-text-muted); border-color: #d1d5db !important; border-radius: 8px !important; }
 
     .partidas-btn {
       border-color: #1a2332 !important; color: #1a2332 !important;
       border-radius: 8px !important; height: 42px; gap: 6px;
     }
     .reprocesar-btn {
-      border-color: #3d7ebf !important; color: #3d7ebf !important;
+      border-color: var(--cb-accent) !important; color: var(--cb-accent) !important;
       border-radius: 8px !important; height: 42px; gap: 6px;
     }
     .cerrar-btn {
-      background: #c0392b !important; color: #fff !important;
+      background: var(--cb-danger) !important; color: #fff !important;
       border-radius: 8px !important; height: 42px; gap: 6px;
     }
 
     .panel-auxiliar { padding: 0 16px 16px; margin-bottom: 16px; }
-    .respaldo-csv { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #6b7a8d; }
+    .respaldo-csv { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--cb-text-muted); }
 
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
@@ -420,20 +420,20 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .summary-icon mat-icon { color: #fff; font-size: 20px; }
-    .blue { background: #3d7ebf; } .amber { background: #f59e0b; }
-    .green { background: #22c55e; } .red { background: #e53935; }
+    .blue { background: var(--cb-accent); } .amber { background: var(--cb-warning); }
+    .green { background: var(--cb-success); } .red { background: var(--cb-danger); }
 
     .summary-value { display: block; font-size: 24px; font-weight: 700; color: #1a2332; }
-    .summary-label { display: block; font-size: 12px; color: #6b7a8d; }
+    .summary-label { display: block; font-size: 12px; color: var(--cb-text-muted); }
 
     .bulk-toolbar {
       display: flex; align-items: center; gap: 12px;
-      background: #eff6ff; border: 1px solid #bfdbfe;
+      background: var(--cb-accent-faint); border: 1px solid var(--cb-accent-line);
       border-radius: 10px; padding: 12px 20px; margin-bottom: 16px;
     }
-    .bulk-count { font-size: 14px; font-weight: 600; color: #1e40af; flex: 1; }
+    .bulk-count { font-size: 14px; font-weight: 600; color: var(--cb-accent-strong); flex: 1; }
     .bulk-accept-btn {
-      background: #16a34a !important; color: #fff !important;
+      background: var(--cb-success) !important; color: #fff !important;
       border-radius: 8px !important; gap: 6px; height: 38px;
     }
     .bulk-clear-btn { border-radius: 8px !important; }
@@ -445,110 +445,110 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center;
-      padding: 60px; color: #6b7a8d;
+      padding: 60px; color: var(--cb-text-muted);
     }
     .empty-state mat-icon { font-size: 48px; width: 48px; height: 48px; color: #b0bec5; margin-bottom: 12px; }
-    .empty-hint { font-size: 13px; color: #9ca3af; margin: 4px 0 0; }
+    .empty-hint { font-size: 13px; color: var(--cb-text-subtle); margin: 4px 0 0; }
 
     .data-table { width: 100%; }
     .mat-mdc-header-row { background: #f8fafc; }
     .mat-mdc-header-cell {
       font-size: 12px !important; font-weight: 600 !important;
-      color: #6b7a8d !important; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--cb-text-muted) !important; text-transform: uppercase; letter-spacing: 0.5px;
     }
     .mat-mdc-cell { padding: 12px 16px !important; vertical-align: middle; }
     .data-row:hover { background: #f8fafc; }
-    .row-aceptada { background: #f0fdf4; }
-    .row-rechazada { background: #fef2f2; }
+    .row-aceptada { background: var(--cb-success-faint); }
+    .row-rechazada { background: var(--cb-danger-faint); }
 
     .confianza-wrap { display: flex; align-items: center; gap: 8px; min-width: 100px; }
     .confianza-bar { flex: 1; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
     .confianza-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
-    .conf-high { background: #22c55e; } .conf-mid { background: #f59e0b; } .conf-low { background: #e53935; }
+    .conf-high { background: var(--cb-success); } .conf-mid { background: var(--cb-warning); } .conf-low { background: var(--cb-danger); }
     .confianza-pct { font-size: 12px; font-weight: 600; color: #1a2332; white-space: nowrap; }
 
-    .criterio-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
-    .crit-exacto { background: #dbeafe; color: #1e40af; }
-    .crit-fecha { background: #e0e7ff; color: #3730a3; }
-    .crit-aprox { background: #fef3c7; color: #92400e; }
+    .criterio-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .crit-exacto { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .crit-fecha { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .crit-aprox { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
 
     .mov-info { display: flex; flex-direction: column; gap: 2px; }
-    .mov-fecha { font-size: 11px; color: #9ca3af; }
+    .mov-fecha { font-size: 12px; color: var(--cb-text-subtle); }
     .mov-desc { font-size: 13px; color: #1a2332; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tarjeta-tag {
-      align-self: flex-start; background: #f3f4f6; color: #4b5563; font-size: 10px;
+      align-self: flex-start; background: #f3f4f6; color: #4b5563; font-size: 12px;
       font-weight: 600; padding: 1px 7px; border-radius: 9px; letter-spacing: 0.5px;
     }
     .mov-monto { font-size: 13px; font-weight: 600; }
-    .tipo-debito { color: #e53935; } .tipo-credito { color: #22c55e; }
+    .tipo-debito { color: var(--cb-danger); } .tipo-credito { color: var(--cb-success); }
 
-    .estado-chip { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
-    .sug-pendiente { background: #fef3c7; color: #92400e; }
-    .sug-aceptada { background: #dcfce7; color: #166534; }
-    .sug-rechazada { background: #fee2e2; color: #991b1b; }
+    .estado-chip { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .sug-pendiente { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
+    .sug-aceptada { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .sug-rechazada { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
     .sug-reasignada { background: #f3f4f6; color: #374151; }
 
     .acciones-wrap { display: flex; gap: 4px; }
-    .accept-btn { color: #22c55e !important; }
-    .reject-btn { color: #e53935 !important; }
-    .no-action { color: #9ca3af; font-size: 14px; }
+    .accept-btn { color: var(--cb-success) !important; }
+    .reject-btn { color: var(--cb-danger) !important; }
+    .no-action { color: var(--cb-text-subtle); font-size: 14px; }
 
-    .estado-borrador { color: #92400e; font-weight: 500; }
-    .estado-revision { color: #9a3412; font-weight: 500; }
-    .estado-anulada { background: #fee2e2; color: #991b1b; }
-    .estado-cerrada { color: #166534; font-weight: 500; }
+    .estado-borrador { color: var(--cb-text-strong); font-weight: 500; }
+    .estado-revision { color: var(--cb-warning-text); font-weight: 500; }
+    .estado-anulada { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
+    .estado-cerrada { color: var(--cb-success-text); font-weight: 500; }
 
     /* Cruces manuales */
     .cruces-toggle-wrap { margin-bottom: 16px; }
     .cruces-toggle-btn {
       display: flex; align-items: center; justify-content: space-between;
-      width: 100%; background: #eff6ff; border: 1.5px solid #bfdbfe;
+      width: 100%; background: var(--cb-accent-faint); border: 1.5px solid var(--cb-accent-line);
       border-radius: 10px; padding: 12px 16px;
-      cursor: pointer; font-size: 14px; color: #1e40af;
+      cursor: pointer; font-size: 14px; color: var(--cb-accent-strong);
       transition: all 0.15s;
     }
-    .cruces-toggle-btn:hover { background: #dbeafe; border-color: #93c5fd; }
+    .cruces-toggle-btn:hover { background: var(--cb-accent-soft); border-color: var(--cb-accent-line); }
     .cruces-toggle-left { display: flex; align-items: center; gap: 10px; }
-    .cruces-toggle-icon { font-size: 20px; width: 20px; height: 20px; color: #1d4ed8; }
+    .cruces-toggle-icon { font-size: 20px; width: 20px; height: 20px; color: var(--cb-accent-strong); }
     .cruces-toggle-label { font-weight: 600; }
     .cruces-toggle-count {
-      background: #1d4ed8; color: #fff;
+      background: var(--cb-accent-strong); color: #fff;
       padding: 1px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;
     }
-    .cruces-toggle-arrow { color: #1d4ed8; }
+    .cruces-toggle-arrow { color: var(--cb-accent-strong); }
     .cruces-section {
-      margin-top: 8px; border: 1.5px solid #bfdbfe;
-      border-radius: 10px; padding: 16px 20px; background: #f0f7ff;
+      margin-top: 8px; border: 1.5px solid var(--cb-accent-line);
+      border-radius: 10px; padding: 16px 20px; background: var(--cb-accent-faint);
     }
     .cruce-card { margin-bottom: 8px !important; border-radius: 8px !important; box-shadow: 0 1px 4px rgba(0,0,0,0.05) !important; }
     .cruce-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .cruce-fecha { font-size: 12px; color: #6b7a8d; flex-shrink: 0; }
+    .cruce-fecha { font-size: 12px; color: var(--cb-text-muted); flex-shrink: 0; }
     .cruce-desc { flex: 1; font-size: 13px; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cruce-monto { font-size: 13px; font-weight: 600; flex-shrink: 0; }
-    .cruce-monto.debito  { color: #dc2626; }
-    .cruce-monto.credito { color: #16a34a; }
-    .cruce-estado { background: #dbeafe; color: #1e40af; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+    .cruce-monto.debito  { color: var(--cb-danger); }
+    .cruce-monto.credito { color: var(--cb-success); }
+    .cruce-estado { background: var(--cb-accent-soft); color: var(--cb-accent-strong); padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
     .origen-badge { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; flex-shrink: 0; }
     .origen-badge mat-icon { font-size: 13px; width: 13px; height: 13px; }
-    .origen-badge.bancario { background: #dbeafe; color: #1e40af; }
-    .origen-badge.contable { background: #ede9fe; color: #5b21b6; }
+    .origen-badge.bancario { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .origen-badge.contable { background: var(--cb-neutral-soft); color: var(--cb-text-strong); }
 
     .gastos-btn {
-      border-color: #7c3aed !important; color: #7c3aed !important;
+      border-color: var(--cb-accent) !important; color: var(--cb-accent) !important;
       border-radius: 8px !important; height: 42px; gap: 6px; position: relative;
     }
     .gastos-badge {
-      background: #7c3aed; color: #fff;
-      border-radius: 10px; font-size: 11px; font-weight: 700;
+      background: var(--cb-accent); color: #fff;
+      border-radius: 10px; font-size: 12px; font-weight: 700;
       padding: 1px 6px; margin-left: 4px;
     }
 
     .gastos-section {
       margin-top: 28px;
-      border: 1.5px solid #ede9fe;
+      border: 1.5px solid var(--cb-accent-soft);
       border-radius: 12px;
       padding: 20px 24px;
-      background: #faf5ff;
+      background: var(--cb-accent-faint);
     }
 
     .gastos-header {
@@ -558,19 +558,19 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
     .gastos-title-row {
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .gastos-title-icon { color: #7c3aed; }
+    .gastos-title-icon { color: var(--cb-accent); }
     .gastos-title { font-size: 17px; font-weight: 600; color: #1a2332; margin: 0; }
-    .gastos-hint { font-size: 12px; color: #7c3aed; background: #ede9fe; padding: 2px 10px; border-radius: 20px; }
-    .close-gastos { color: #6b7a8d !important; }
+    .gastos-hint { font-size: 12px; color: var(--cb-accent); background: var(--cb-accent-soft); padding: 2px 10px; border-radius: 20px; }
+    .close-gastos { color: var(--cb-text-muted) !important; }
 
     .loading-center { display: flex; justify-content: center; padding: 28px; }
 
     .gastos-empty {
       display: flex; align-items: flex-start; gap: 10px;
       background: #f3f4f6; border-radius: 8px; padding: 16px;
-      font-size: 13px; color: #6b7a8d;
+      font-size: 13px; color: var(--cb-text-muted);
     }
-    .gastos-empty mat-icon { color: #9ca3af; flex-shrink: 0; }
+    .gastos-empty mat-icon { color: var(--cb-text-subtle); flex-shrink: 0; }
 
     .grupo-card {
       border-radius: 10px !important;
@@ -584,18 +584,18 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
       padding: 14px 18px; cursor: pointer; user-select: none;
       transition: background 0.15s;
     }
-    .grupo-header:hover { background: #f5f3ff; }
+    .grupo-header:hover { background: var(--cb-accent-faint); }
 
     .grupo-left { display: flex; align-items: center; gap: 10px; }
-    .grupo-icon { font-size: 18px; width: 18px; height: 18px; color: #7c3aed; }
+    .grupo-icon { font-size: 18px; width: 18px; height: 18px; color: var(--cb-accent); }
     .grupo-desc { font-size: 14px; font-weight: 600; color: #1a2332; font-family: monospace; }
 
     .grupo-right { display: flex; align-items: center; gap: 16px; }
-    .grupo-count { font-size: 13px; color: #6b7a8d; }
+    .grupo-count { font-size: 13px; color: var(--cb-text-muted); }
     .grupo-total { font-size: 15px; font-weight: 700; }
-    .monto-debito  { color: #dc2626; }
-    .monto-credito { color: #16a34a; }
-    .expand-icon { color: #7c3aed; transition: transform 0.2s; }
+    .monto-debito  { color: var(--cb-danger); }
+    .monto-credito { color: var(--cb-success); }
+    .expand-icon { color: var(--cb-accent); transition: transform 0.2s; }
 
     .grupo-detalle { padding: 0 18px 14px; }
 
@@ -603,12 +603,12 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
       width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px;
     }
     .detalle-table th {
-      text-align: left; font-size: 11px; font-weight: 600; color: #6b7a8d;
+      text-align: left; font-size: 12px; font-weight: 600; color: var(--cb-text-muted);
       text-transform: uppercase; letter-spacing: 0.4px;
       padding: 6px 12px; border-bottom: 1px solid #e5e7eb;
     }
-    .detalle-table tr:hover td { background: #faf5ff; }
-    .td-fecha  { padding: 8px 12px; color: #6b7a8d; white-space: nowrap; }
+    .detalle-table tr:hover td { background: var(--cb-accent-faint); }
+    .td-fecha  { padding: 8px 12px; color: var(--cb-text-muted); white-space: nowrap; }
     .td-desc   { padding: 8px 12px; color: #1a2332; }
     .td-monto  { padding: 8px 12px; text-align: right; font-weight: 600; white-space: nowrap; }
     .th-monto  { text-align: right; }
@@ -616,10 +616,10 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
     .gastos-total-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 14px 18px; margin-top: 8px;
-      background: #ede9fe; border-radius: 10px;
+      background: var(--cb-accent-soft); border-radius: 10px;
       font-weight: 700;
     }
-    .gastos-total-label { font-size: 14px; color: #4c1d95; }
+    .gastos-total-label { font-size: 14px; color: var(--cb-accent-strong); }
     .gastos-total-valor { font-size: 17px; }
   `]
 })

@@ -176,10 +176,10 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
 
     .page-header { margin-bottom: 24px; }
 
-    .back-btn { color: #6b7a8d; gap: 4px; margin-bottom: 8px; padding: 0; }
+    .back-btn { color: var(--cb-text-muted); gap: 4px; margin-bottom: 8px; padding: 0; }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
     .form-card {
       border-radius: 10px !important;
@@ -214,9 +214,9 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 13px;
@@ -233,7 +233,7 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center;
-      padding: 60px; color: #6b7a8d; gap: 12px;
+      padding: 60px; color: var(--cb-text-muted); gap: 12px;
     }
 
     .empty-state mat-icon { font-size: 48px; width: 48px; height: 48px; color: #b0bec5; }
@@ -244,7 +244,7 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
 
     .mat-mdc-header-cell {
       font-size: 12px !important; font-weight: 600 !important;
-      color: #6b7a8d !important; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--cb-text-muted) !important; text-transform: uppercase; letter-spacing: 0.5px;
     }
 
     .mat-mdc-cell { font-size: 14px; color: #1a2332; padding: 14px 16px !important; }
@@ -252,7 +252,7 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
     .data-row:hover { background: #f8fafc; }
 
     .numero-badge {
-      background: #e8f0fe; color: #1a2332;
+      background: var(--cb-accent-soft); color: #1a2332;
       padding: 4px 10px; border-radius: 6px; font-weight: 600; font-size: 13px;
     }
 
@@ -260,34 +260,34 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
       padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500;
     }
 
-    .tipo-corriente       { background: #dbeafe; color: #1e40af; }
-    .tipo-ahorro          { background: #dcfce7; color: #166534; }
-    .tipo-fiduciaria      { background: #fef3c7; color: #92400e; }
-    .tipo-tarjeta_credito { background: #fce7f3; color: #9d174d; }
+    .tipo-corriente       { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .tipo-ahorro          { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .tipo-fiduciaria      { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
+    .tipo-tarjeta_credito { background: var(--cb-neutral-soft); color: var(--cb-text-strong); }
     .tipo-otra            { background: #f3f4f6; color: #374151; }
 
     .auxiliar-conjunto-field {
       display: flex; flex-direction: column; gap: 2px;
       justify-content: center; padding-top: 8px;
     }
-    .auxiliar-hint { font-size: 11px; color: #6b7a8d; margin: 0; }
+    .auxiliar-hint { font-size: 12px; color: var(--cb-text-muted); margin: 0; }
 
     .activo-chip { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
-    .activo   { background: #dcfce7; color: #166534; }
-    .inactivo { background: #fee2e2; color: #991b1b; }
+    .activo   { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .inactivo { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
 
     .gastos-btn {
-      border-color: #7c3aed !important;
-      color: #7c3aed !important;
+      border-color: var(--cb-accent) !important;
+      color: var(--cb-accent) !important;
       border-radius: 8px !important;
       height: 34px;
       font-size: 13px;
       gap: 4px;
     }
 
-    .btn-activar   { color: #16a34a !important; }
-    .btn-desactivar { color: #d97706 !important; }
-    .btn-eliminar  { color: #dc2626 !important; }
+    .btn-activar   { color: var(--cb-success) !important; }
+    .btn-desactivar { color: var(--cb-warning) !important; }
+    .btn-eliminar  { color: var(--cb-danger) !important; }
   `]
 })
 export class CuentasComponent implements OnInit {

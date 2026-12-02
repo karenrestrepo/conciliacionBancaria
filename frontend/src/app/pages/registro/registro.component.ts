@@ -194,7 +194,7 @@ import { AuthService } from '../../core/auth.service';
     .brand-logo {
       width: 56px;
       height: 56px;
-      background: #3d7ebf;
+      background: var(--cb-accent);
       border-radius: 12px;
       display: flex;
       align-items: center;
@@ -212,7 +212,7 @@ import { AuthService } from '../../core/auth.service';
 
     .registro-left p {
       font-size: 15px;
-      color: #8a9bb0;
+      color: var(--cb-text-subtle);
       margin: 0 0 48px;
       line-height: 1.6;
     }
@@ -222,7 +222,7 @@ import { AuthService } from '../../core/auth.service';
       align-items: center;
       gap: 16px;
       margin-bottom: 20px;
-      color: #8a9bb0;
+      color: var(--cb-text-subtle);
       font-size: 14px;
     }
 
@@ -239,8 +239,8 @@ import { AuthService } from '../../core/auth.service';
       flex-shrink: 0;
     }
 
-    .step-dot.active { background: #3d7ebf; color: #fff; }
-    .step-dot.done { background: #27ae60; color: #fff; }
+    .step-dot.active { background: var(--cb-accent); color: #fff; }
+    .step-dot.done { background: var(--cb-success); color: #fff; }
     .step-dot mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .active-label { color: #fff; font-weight: 500; }
 
@@ -267,7 +267,7 @@ import { AuthService } from '../../core/auth.service';
 
     mat-card-subtitle {
       font-size: 13px !important;
-      color: #6b7a8d !important;
+      color: var(--cb-text-muted) !important;
       margin-bottom: 20px !important;
     }
 
@@ -282,14 +282,14 @@ import { AuthService } from '../../core/auth.service';
 
     .nit-numero { flex: 1; }
     .nit-dv { width: 80px; }
-    .nit-sep { font-size: 20px; color: #6b7a8d; margin-top: -20px; }
+    .nit-sep { font-size: 20px; color: var(--cb-text-muted); margin-top: -20px; }
 
     .id-badge {
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 10px 14px;
-      background: #e8f0fe;
+      background: var(--cb-accent-soft);
       border-radius: 8px;
       margin-bottom: 16px;
       color: #1a2332;
@@ -297,17 +297,17 @@ import { AuthService } from '../../core/auth.service';
       font-weight: 500;
     }
 
-    .id-badge mat-icon { color: #3d7ebf; font-size: 18px; width: 18px; height: 18px; }
+    .id-badge mat-icon { color: var(--cb-accent); font-size: 18px; width: 18px; height: 18px; }
 
     .error-message {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
+      color: var(--cb-danger);
       font-size: 13px;
       margin-bottom: 12px;
       padding: 10px 12px;
-      background: #ffeaea;
+      background: var(--cb-danger-faint);
       border-radius: 6px;
     }
 
@@ -322,7 +322,7 @@ import { AuthService } from '../../core/auth.service';
       margin-top: 8px;
     }
 
-    .submit-btn:hover { background: #3d7ebf !important; }
+    .submit-btn:hover { background: var(--cb-accent) !important; }
 
     .btn-row {
       display: flex;
@@ -340,17 +340,17 @@ import { AuthService } from '../../core/auth.service';
       border-radius: 8px !important;
     }
 
-    .submit-btn-sm:hover { background: #3d7ebf !important; }
+    .submit-btn-sm:hover { background: var(--cb-accent) !important; }
 
     .login-link {
       text-align: center;
       font-size: 13px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin: 0;
     }
 
     .link {
-      color: #3d7ebf;
+      color: var(--cb-accent);
       cursor: pointer;
       font-weight: 500;
       text-decoration: none;

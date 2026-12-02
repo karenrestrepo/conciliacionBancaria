@@ -181,7 +181,7 @@ import { Conciliacion } from '../../core/models';
       margin: 0 0 4px;
     }
 
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
     .action-btn {
       background: #1a2332 !important;
@@ -208,7 +208,7 @@ import { Conciliacion } from '../../core/models';
       flex-direction: column;
       align-items: center;
       padding: 60px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       gap: 12px;
     }
 
@@ -226,7 +226,7 @@ import { Conciliacion } from '../../core/models';
     .mat-mdc-header-cell {
       font-size: 12px !important;
       font-weight: 600 !important;
-      color: #6b7a8d !important;
+      color: var(--cb-text-muted) !important;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
@@ -240,7 +240,7 @@ import { Conciliacion } from '../../core/models';
     }
 
     .periodo-badge {
-      background: #e8f0fe;
+      background: var(--cb-accent-soft);
       color: #1a2332;
       padding: 4px 10px;
       border-radius: 6px;
@@ -255,10 +255,10 @@ import { Conciliacion } from '../../core/models';
       font-weight: 500;
     }
 
-    .estado-borrador { background: #fef3c7; color: #92400e; }
-    .estado-revision { background: #ffedd5; color: #9a3412; }
-    .estado-cerrada { background: #dcfce7; color: #166534; }
-    .estado-anulada { background: #fee2e2; color: #991b1b; }
+    .estado-borrador { background: var(--cb-neutral-soft); color: var(--cb-text-strong); }
+    .estado-revision { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
+    .estado-cerrada { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .estado-anulada { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
 
     .anular-dialogo h2 { font-size: 17px; color: #1a2332; }
     .anular-dialogo p, .anular-dialogo label { font-size: 14px; color: #4b5563; }
@@ -266,17 +266,17 @@ import { Conciliacion } from '../../core/models';
       width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px;
       border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: vertical;
     }
-    .anular-error { color: #b91c1c !important; }
+    .anular-error { color: var(--cb-danger) !important; }
     .anular-dialogo mat-dialog-actions { gap: 10px; padding: 12px 24px 20px; }
-    .anular-btn:not([disabled]) { background: #b91c1c !important; color: #fff !important; }
+    .anular-btn:not([disabled]) { background: var(--cb-danger) !important; color: #fff !important; }
 
-    .diff-cero { color: #22c55e; font-weight: 600; }
-    .diff-positivo { color: #f59e0b; font-weight: 600; }
-    .diff-negativo { color: #e53935; font-weight: 600; }
+    .diff-cero { color: var(--cb-success); font-weight: 600; }
+    .diff-positivo { color: var(--cb-warning); font-weight: 600; }
+    .diff-negativo { color: var(--cb-danger); font-weight: 600; }
 
     .banco-cuenta { display: flex; flex-direction: column; gap: 2px; }
     .banco-label { font-weight: 500; font-size: 13px; }
-    .cuenta-label { font-size: 11px; color: #6b7a8d; font-family: monospace; }
+    .cuenta-label { font-size: 12px; color: var(--cb-text-muted); font-family: monospace; }
   `]
 })
 export class ConciliacionesComponent implements OnInit {

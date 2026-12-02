@@ -140,20 +140,20 @@ type Mensaje = MensajeChat;
   styles: [`
     .page-container { padding: 32px; max-width: 900px; }
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0 0 20px; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0 0 20px; }
     .telegram { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; font-size: 14px; }
     .selector { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .selector label { font-size: 14px; font-weight: 500; }
     .selector select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; max-width: 100%; }
     .conversacion { padding: 16px; max-height: 50vh; overflow-y: auto; gap: 10px; border-radius: 10px !important; }
-    .vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: #6b7a8d; }
+    .vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--cb-text-muted); }
     .mensaje { padding: 10px 14px; border-radius: 10px; max-width: 85%; }
     .mensaje p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
-    .mensaje.usuario { background: #e8f0fe; align-self: flex-end; }
+    .mensaje.usuario { background: var(--cb-accent-soft); align-self: flex-end; }
     .mensaje.asistente { background: #f1f5f9; align-self: flex-start; }
-    .mensaje.con-error { background: #fee2e2; }
-    .autor { font-size: 11px; font-weight: 600; color: #6b7a8d; }
-    .pensando { display: flex; align-items: center; gap: 8px; color: #6b7a8d; font-size: 13px; }
+    .mensaje.con-error { background: var(--cb-danger-soft); }
+    .autor { font-size: 12px; font-weight: 600; color: var(--cb-text-muted); }
+    .pensando { display: flex; align-items: center; gap: 8px; color: var(--cb-text-muted); font-size: 13px; }
     .reintentar { align-self: flex-start; }
     .entrada { display: flex; gap: 10px; margin-top: 12px; align-items: stretch; }
     .entrada textarea { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: vertical; }
@@ -163,16 +163,16 @@ type Mensaje = MensajeChat;
     .propuesta-titulo { display: flex; justify-content: space-between; gap: 12px; }
     .propuesta pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f8fafc; padding: 10px; border-radius: 8px; font-size: 12px; }
     .propuesta p { font-size: 14px; margin: 4px 0; }
-    .diferencia { color: #92400e; }
+    .diferencia { color: var(--cb-warning-text); }
     .estado { font-size: 12px; padding: 2px 10px; border-radius: 20px; background: #f1f5f9; }
-    .estado.pendiente { background: #fef3c7; color: #92400e; }
-    .estado.aplicada { background: #dcfce7; color: #166534; }
-    .estado.rechazada, .estado.obsoleta { background: #fee2e2; color: #991b1b; }
+    .estado.pendiente { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
+    .estado.aplicada { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .estado.rechazada, .estado.obsoleta { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
     .adjuntar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
     .nombre { font-weight: 600; overflow-wrap: anywhere; }
     .adjunto { margin-top: 8px; }
     .acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
-    .aviso-error { color: #b91c1c; font-size: 14px; }
+    .aviso-error { color: var(--cb-danger); font-size: 14px; }
   `]
 })
 export class AsistenteComponent implements OnInit, OnDestroy {
