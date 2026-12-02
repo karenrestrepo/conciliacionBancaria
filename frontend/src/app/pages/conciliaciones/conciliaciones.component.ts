@@ -35,6 +35,30 @@ import { Conciliacion } from '../../core/models';
         </button>
       </div>
 
+      <div class="filtros" *ngIf="!loading && conciliaciones.length > 0" role="search">
+        <div class="campo">
+          <label for="filtro-texto">Buscar</label>
+          <input id="filtro-texto" type="search" placeholder="Banco, cuenta o período (ej. 2026-10)"
+                 [value]="texto" (input)="texto = $any($event.target).value">
+        </div>
+        <div class="campo">
+          <label for="filtro-estado">Estado</label>
+          <select id="filtro-estado" [value]="estado" (change)="estado = $any($event.target).value">
+            <option value="">Todos</option>
+            <option value="BORRADOR">Borrador</option>
+            <option value="EN_REVISION">En revisión</option>
+            <option value="CERRADA">Cerrada</option>
+            <option value="ANULADA">Anulada</option>
+          </select>
+        </div>
+        <button mat-button type="button" (click)="limpiarFiltros()" *ngIf="hayFiltros()">
+          Limpiar filtros
+        </button>
+        <span class="conteo" aria-live="polite">
+          {{ filtradas.length }} de {{ conciliaciones.length }}
+        </span>
+      </div>
+
       <mat-card class="table-card">
         <div *ngIf="loading" class="loading-container">
           <mat-spinner diameter="36"></mat-spinner>
@@ -49,8 +73,14 @@ import { Conciliacion } from '../../core/models';
           </button>
         </div>
 
-        <table mat-table [dataSource]="conciliaciones"
-               *ngIf="!loading && conciliaciones.length > 0" class="data-table">
+        <div *ngIf="!loading && conciliaciones.length > 0 && filtradas.length === 0" class="empty-state">
+          <mat-icon>search_off</mat-icon>
+          <p>Ninguna conciliación coincide con la búsqueda</p>
+          <button mat-stroked-button type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
+        </div>
+
+        <table mat-table [dataSource]="filtradas"
+               *ngIf="!loading && filtradas.length > 0" class="data-table">
 
           <ng-container matColumnDef="periodo">
             <th mat-header-cell *matHeaderCellDef>Período</th>
@@ -270,6 +300,19 @@ import { Conciliacion } from '../../core/models';
     .anular-dialogo mat-dialog-actions { gap: 10px; padding: 12px 24px 20px; }
     .anular-btn:not([disabled]) { background: var(--cb-danger) !important; color: #fff !important; }
 
+    .filtros {
+      display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;
+      margin-bottom: 16px;
+    }
+    .filtros .campo { display: flex; flex-direction: column; gap: 4px; }
+    .filtros label { font-size: 12px; font-weight: 600; color: var(--cb-text-muted); }
+    .filtros input, .filtros select {
+      height: 40px; padding: 0 12px; border: 1px solid var(--cb-border); border-radius: 8px;
+      font: inherit; font-size: 14px; background: #fff; color: var(--cb-text);
+    }
+    .filtros input { width: 320px; max-width: 100%; }
+    .filtros .conteo { margin-left: auto; font-size: 13px; color: var(--cb-text-muted); }
+
     .diff-cero { color: var(--cb-success); font-weight: 600; }
     .diff-positivo { color: var(--cb-warning); font-weight: 600; }
     .diff-negativo { color: var(--cb-danger); font-weight: 600; }
@@ -283,6 +326,9 @@ export class ConciliacionesComponent implements OnInit {
   conciliaciones: Conciliacion[] = [];
   loading = true;
   columns = ['periodo', 'nombreBanco', 'estado', 'tsCreacion', 'saldoExtracto', 'saldoAuxiliar', 'diferencia', 'acciones'];
+
+  texto = '';
+  estado = '';
 
   porAnular: Conciliacion | null = null;
   motivo = '';
@@ -310,6 +356,22 @@ export class ConciliacionesComponent implements OnInit {
 
   canUpload(): boolean {
     return this.auth.hasPermiso('CARGAR_ARCHIVOS');
+  }
+
+  get filtradas(): Conciliacion[] {
+    const q = normalizar(this.texto);
+    return this.conciliaciones.filter(c =>
+      (!this.estado || c.estado === this.estado) &&
+      (!q || normalizar(`${c.periodo} ${c.nombreBanco ?? ''} ${c.numeroCuenta ?? ''}`).includes(q)));
+  }
+
+  hayFiltros(): boolean {
+    return !!this.texto.trim() || !!this.estado;
+  }
+
+  limpiarFiltros(): void {
+    this.texto = '';
+    this.estado = '';
   }
 
   canAnnul(): boolean {
@@ -380,4 +442,9 @@ export class ConciliacionesComponent implements OnInit {
     if (diff > 0) return 'diff-positivo';
     return 'diff-negativo';
   }
+}
+
+/** Sin tildes ni mayúsculas, para que "bogota" encuentre "Bogotá". */
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }

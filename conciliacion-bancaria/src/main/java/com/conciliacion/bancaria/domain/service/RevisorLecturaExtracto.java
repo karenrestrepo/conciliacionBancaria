@@ -28,8 +28,13 @@ public class RevisorLecturaExtracto {
             errores.add("No se identificó si el extracto es de una cuenta o de una tarjeta de crédito");
         }
 
-        List<LecturaExtracto.MovimientoLeido> movimientos =
-                lectura.getMovimientos() == null ? List.of() : lectura.getMovimientos();
+        // Un movimiento de valor 0 (p. ej. cuota de manejo exonerada) no mueve saldo: se descarta.
+        List<LecturaExtracto.MovimientoLeido> movimientos = lectura.getMovimientos() == null
+                ? List.of()
+                : lectura.getMovimientos().stream()
+                        .filter(m -> m == null || m.getMonto() == null || m.getMonto().signum() != 0)
+                        .toList();
+        lectura.setMovimientos(new ArrayList<>(movimientos));
         if (movimientos.isEmpty()) {
             errores.add("No se encontraron movimientos en el extracto");
         }

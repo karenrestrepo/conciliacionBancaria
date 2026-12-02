@@ -275,6 +275,38 @@ class AgenteTest {
         assertThat(registro.getHerramientas()).containsExactly("resumen_conciliacion:OK");
     }
 
+    @Test
+    @DisplayName("un cruce admite cualquier cantidad de partidas, p. ej. una nómina de 21 pagos")
+    void cruceUnoContraMuchos() {
+        partidas.clear();
+        partidas.add(partida(100L, "BANCARIO", "2100"));
+        List<Object> ids = new ArrayList<>();
+        for (long i = 1; i <= 21; i++) {
+            partidas.add(partida(200L + i, "CONTABLE", "100"));
+            ids.add((int) (200 + i));
+        }
+
+        PropuestaAgente p = herramientas.ejecutar(new HerramientasAgente.Contexto(EMPRESA, USUARIO, Rol.CONTADOR),
+                "proponer_cruce", Map.of("id_conciliacion", 10, "id_origen", 100,
+                        "ids_destino", ids, "explicacion", "nómina")).propuesta();
+
+        assertThat(p.getIdsDestino()).hasSize(21);
+        assertThat(p.getDiferencia()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    @DisplayName("la búsqueda de coincidencias encuentra un pago del banco contra muchos registros contables")
+    void buscaUnoContraMuchos() {
+        partidas.clear();
+        partidas.add(partida(100L, "BANCARIO", "2100"));
+        for (long i = 1; i <= 21; i++) partidas.add(partida(200L + i, "CONTABLE", "100"));
+
+        Object datos = herramientas.ejecutar(new HerramientasAgente.Contexto(EMPRESA, USUARIO, Rol.CONTADOR),
+                "buscar_coincidencias", Map.of("id_conciliacion", 10)).datos();
+
+        assertThat(datos.toString()).contains("total=1");
+    }
+
     // ── Apoyo ────────────────────────────────────────────────────────────────
 
     private PropuestaAgente proponer() {

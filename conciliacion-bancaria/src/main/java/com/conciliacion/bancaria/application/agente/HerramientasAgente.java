@@ -88,8 +88,9 @@ public class HerramientasAgente {
                                 "texto", cadena()),
                         List.of("id_conciliacion"))));
         lista.add(new HerramientaAgente("buscar_coincidencias",
-                "Busca en el servidor partidas pendientes cuyo valor coincide exactamente: una del banco con una "
-                        + "contable, o una con la suma de dos del otro lado.",
+                "Busca en el servidor partidas pendientes cuyo valor coincide exactamente: una con una, una con "
+                        + "la suma de dos del otro lado, o una con la suma de varias (un grupo con la misma fecha o "
+                        + "descripción, como una nómina). Un cruce puede tener cualquier cantidad de partidas.",
                 esquema(Map.of("id_conciliacion", entero()), List.of("id_conciliacion"))));
         lista.add(new HerramientaAgente("listar_propuestas",
                 "Propuestas guardadas de una conciliación y su estado actual: PENDIENTE, APLICADA, RECHAZADA "
@@ -335,6 +336,21 @@ public class HerramientasAgente {
                 });
             }
         }
+        // Una contra muchas: grupos con la misma fecha o descripción cuya suma es exactamente el valor.
+        if (lista.size() <= MAXIMO_PARA_PAREJAS) {
+            for (PartidaConciliatoria a : lista) {
+                if (encontradas.size() >= MAXIMO_COINCIDENCIAS) break;
+                if (usadas.contains(a.getId())) continue;
+                List<PartidaConciliatoria> otras = lista.stream()
+                        .filter(p -> !p.getTipoOrigen().equals(a.getTipoOrigen()) && !usadas.contains(p.getId()))
+                        .toList();
+                buscarGrupo(a, otras).ifPresent(grupo -> {
+                    encontradas.add(coincidencia(a, grupo));
+                    usadas.add(a.getId());
+                    grupo.forEach(p -> usadas.add(p.getId()));
+                });
+            }
+        }
         return mapa("id_conciliacion", c.getId(), "total", encontradas.size(), "coincidencias", encontradas,
                 "criterio", "valor exacto; revisar fecha y descripción antes de proponer");
     }
@@ -348,6 +364,26 @@ public class HerramientasAgente {
                     return java.util.Optional.of(List.of(otras.get(i), otras.get(j)));
                 }
             }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /** Grupos de 3 o más partidas del otro lado (misma fecha, misma descripción o ambas) que suman el valor. */
+    private java.util.Optional<List<PartidaConciliatoria>> buscarGrupo(PartidaConciliatoria origen,
+                                                                       List<PartidaConciliatoria> otras) {
+        Map<String, List<PartidaConciliatoria>> grupos = new LinkedHashMap<>();
+        for (PartidaConciliatoria p : otras) {
+            String descripcion = String.valueOf(p.getDescripcionMovimiento())
+                    .toLowerCase(Locale.ROOT).replaceAll("[^a-záéíóúñ ]", " ").replaceAll("\\s+", " ").trim();
+            grupos.computeIfAbsent("f:" + p.getFechaMovimiento(), k -> new ArrayList<>()).add(p);
+            grupos.computeIfAbsent("d:" + descripcion, k -> new ArrayList<>()).add(p);
+            grupos.computeIfAbsent("fd:" + p.getFechaMovimiento() + "|" + descripcion, k -> new ArrayList<>()).add(p);
+        }
+        for (List<PartidaConciliatoria> grupo : grupos.values()) {
+            if (grupo.size() < 3) continue;
+            BigDecimal suma = grupo.stream().map(PartidaConciliatoria::getMontoMovimiento)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (suma.compareTo(origen.getMontoMovimiento()) == 0) return java.util.Optional.of(grupo);
         }
         return java.util.Optional.empty();
     }

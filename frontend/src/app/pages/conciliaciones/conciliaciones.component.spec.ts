@@ -59,6 +59,37 @@ describe('ConciliacionesComponent', () => {
     expect(component.loading).toBeFalse();
   }));
 
+  describe('filtros', () => {
+    beforeEach(fakeAsync(() => { fixture.detectChanges(); tick(); }));
+
+    it('sin filtros muestra todas', () => {
+      expect(component.filtradas.length).toBe(2);
+      expect(component.hayFiltros()).toBeFalse();
+    });
+
+    it('filtra por estado', () => {
+      component.estado = 'CERRADA';
+      expect(component.filtradas.map(c => c.id)).toEqual([2]);
+    });
+
+    it('busca por período, banco o cuenta sin importar tildes ni mayúsculas', () => {
+      component.texto = '2025-02';
+      expect(component.filtradas.map(c => c.id)).toEqual([2]);
+      component.texto = 'BANCO test';
+      expect(component.filtradas.length).toBe(2);
+      component.texto = 'cc-001';
+      expect(component.filtradas.length).toBe(2);
+    });
+
+    it('sin coincidencias queda vacía y limpiarFiltros restablece', () => {
+      component.texto = 'zzz';
+      expect(component.filtradas.length).toBe(0);
+      expect(component.hayFiltros()).toBeTrue();
+      component.limpiarFiltros();
+      expect(component.filtradas.length).toBe(2);
+    });
+  });
+
   describe('getEstadoClass()', () => {
     it('retorna clase correcta para BORRADOR', () => {
       expect(component.getEstadoClass('BORRADOR')).toBe('estado-borrador');

@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormGroupDirective, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
@@ -258,6 +258,7 @@ export class GastosBancariosComponent implements OnInit {
   errorAgregar = '';
   idCuenta = 0;
   backLink = '/bancos';
+  @ViewChild(FormGroupDirective) private formDir?: FormGroupDirective;
   form: FormGroup;
 
   constructor(
@@ -304,7 +305,7 @@ export class GastosBancariosComponent implements OnInit {
     this.api.agregarGastoBancario(this.idCuenta, descripcion).subscribe({
       next: res => {
         this.gastos = [...this.gastos, res.data];
-        this.form.reset();
+        if (this.formDir) { this.formDir.resetForm(); } else { this.form.reset(); }
         this.saving = false;
       },
       error: err => {

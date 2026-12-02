@@ -15,8 +15,6 @@ import java.util.stream.Collectors;
 /** Reglas que debe cumplir una propuesta, tanto al crearla como justo antes de aplicarla. */
 final class ValidadorPropuesta {
 
-    static final int MAXIMO_DESTINOS = 5;
-
     record Validada(BigDecimal diferencia, String huella, String resumen) {
     }
 
@@ -33,9 +31,8 @@ final class ValidadorPropuesta {
 
         switch (tipo) {
             case PropuestaAgente.CRUZAR -> {
-                if (idsDestino.isEmpty() || idsDestino.size() > MAXIMO_DESTINOS) {
-                    throw new IllegalArgumentException(
-                            "Un cruce necesita entre 1 y " + MAXIMO_DESTINOS + " partidas de destino");
+                if (idsDestino.isEmpty()) {
+                    throw new IllegalArgumentException("Un cruce necesita al menos una partida de destino");
                 }
                 if (new LinkedHashSet<>(idsDestino).size() != idsDestino.size() || idsDestino.contains(idOrigen)) {
                     throw new IllegalArgumentException("Hay partidas repetidas en el cruce");

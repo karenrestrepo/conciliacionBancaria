@@ -110,9 +110,9 @@ interface GrupoTarjetas {
 
                 <mat-form-field appearance="outline" class="periodo-field">
                   <mat-label>Período</mat-label>
-                  <input matInput formControlName="periodo"
-                         placeholder="2024-01" [disabled]="!!conciliacion">
-                  <mat-hint>Ejemplo: 2024-01 para enero de 2024</mat-hint>
+                  <input matInput formControlName="periodo" inputmode="numeric" maxlength="7"
+                         autocomplete="off" (input)="formatearPeriodo($event)"
+                         [disabled]="!!conciliacion">
                   <mat-error *ngIf="periodoForm.get('periodo')?.hasError('pattern')">
                     Formato inválido. Use YYYY-MM
                   </mat-error>
@@ -561,6 +561,18 @@ interface GrupoTarjetas {
 })
 export class NuevaConciliacionComponent implements OnInit, OnDestroy {
   periodoForm: FormGroup;
+
+  /** Solo dígitos; el guion se pone solo después del año (YYYY-MM). */
+  formatearPeriodo(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const digitos = campo.value.replace(/\D/g, '').slice(0, 6);
+    const borrando = (evento as InputEvent).inputType?.startsWith('delete');
+    const texto = digitos.length > 4
+      ? `${digitos.slice(0, 4)}-${digitos.slice(4)}`
+      : digitos.length === 4 && !borrando ? `${digitos}-` : digitos;
+    campo.value = texto;
+    this.periodoForm.get('periodo')?.setValue(texto);
+  }
   conciliacion: Conciliacion | null = null;
   bancos: Banco[] = [];
   cuentas: Cuenta[] = [];

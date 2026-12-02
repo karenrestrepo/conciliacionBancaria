@@ -26,6 +26,7 @@ public class ClaudeLectorExtractoAdapter implements LectorExtractoIaPort {
             Reglas:
             - Incluye TODOS los movimientos, en el orden del documento. No resumas, no agrupes, no inventes.
             - No incluyas como movimientos los saldos, subtotales ni totales.
+            - No incluyas movimientos con valor 0.
             - fecha en formato yyyy-MM-dd. Si el movimiento no trae año, dedúcelo del período del extracto.
             - monto siempre positivo, con punto decimal y sin separadores de miles.
             - En cuentas: el dinero que entra es CREDITO y el que sale es DEBITO.

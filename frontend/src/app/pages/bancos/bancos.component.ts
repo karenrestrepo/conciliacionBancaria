@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormGroupDirective, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
@@ -296,6 +296,7 @@ export class BancosComponent implements OnInit {
     const base = ['nombre', 'codigo', 'activo', 'tsCreacion', 'cuentas', 'configExtracto'];
     return this.canCreate() ? [...base, 'acciones'] : base;
   }
+  @ViewChild(FormGroupDirective) private formDir?: FormGroupDirective;
   bancoForm: FormGroup;
 
   constructor(
@@ -330,7 +331,8 @@ export class BancosComponent implements OnInit {
     this.api.crearBanco(nombre, codigo ?? '').subscribe({
       next: res => {
         this.bancos = [...this.bancos, res.data];
-        this.bancoForm.reset();
+        // resetForm también limpia el estado «enviado» y evita que el campo quede en rojo
+        if (this.formDir) { this.formDir.resetForm(); } else { this.bancoForm.reset(); }
         this.saving = false;
       },
       error: err => {

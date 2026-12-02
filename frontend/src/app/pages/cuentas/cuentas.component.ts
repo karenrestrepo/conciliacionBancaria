@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute } from '@angular/router';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormGroupDirective, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
@@ -303,6 +303,7 @@ export class CuentasComponent implements OnInit {
     const base = ['numeroCuenta', 'tipo', 'descripcion', 'activo', 'gastos'];
     return this.canCreate() ? [...base, 'acciones'] : base;
   }
+  @ViewChild(FormGroupDirective) private formDir?: FormGroupDirective;
   cuentaForm: FormGroup;
   private idBanco!: number;
 
@@ -346,7 +347,8 @@ export class CuentasComponent implements OnInit {
     this.api.crearCuenta(this.idBanco, numeroCuenta, tipo as TipoCuenta, descripcion ?? '', !!auxiliarConjunto).subscribe({
       next: res => {
         this.cuentas = [...this.cuentas, res.data];
-        this.cuentaForm.reset({ tipo: 'CORRIENTE', auxiliarConjunto: false });
+        const inicial = { tipo: 'CORRIENTE', auxiliarConjunto: false };
+        if (this.formDir) { this.formDir.resetForm(inicial); } else { this.cuentaForm.reset(inicial); }
         this.saving = false;
       },
       error: err => {

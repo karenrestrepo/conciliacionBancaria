@@ -55,6 +55,21 @@ class RevisorLecturaExtractoTest {
     }
 
     @Test
+    @DisplayName("un movimiento de valor 0 se descarta y no genera error")
+    void movimientoEnCeroSeDescarta() {
+        LecturaExtracto lectura = cuenta("1300").build();
+        List<LecturaExtracto.MovimientoLeido> con = new java.util.ArrayList<>(lectura.getMovimientos());
+        con.add(mov("2026-12-31", "0", "CREDITO"));
+        lectura.setMovimientos(con);
+
+        RevisionLectura r = revisor.revisar(lectura, "2026-12");
+
+        assertThat(r.getErrores()).isEmpty();
+        assertThat(r.getEstadoCuadre()).isEqualTo(EstadoCuadre.CUADRA);
+        assertThat(r.getLectura().getMovimientos()).hasSize(con.size() - 1);
+    }
+
+    @Test
     @DisplayName("falta un saldo: no verificable")
     void faltaSaldo() {
         assertThat(revisor.revisar(cuenta(null).build(), "2026-12").getEstadoCuadre())
