@@ -140,7 +140,7 @@ import { MetricasResumen } from '../../core/models';
               <mat-divider></mat-divider>
               <div class="stat-row">
                 <span class="stat-label">Diferencia Promedio</span>
-                <span class="stat-value">{{ metricas.diferenciaPromedio | currency:'COP':'symbol':'1.0-0' }}</span>
+                <span class="stat-value">{{ metricas.diferenciaPromedio | currency:'COP':'symbol':'1.2-2' }}</span>
               </div>
             </mat-card-content>
           </mat-card>
@@ -176,7 +176,7 @@ import { MetricasResumen } from '../../core/models';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 1200px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;

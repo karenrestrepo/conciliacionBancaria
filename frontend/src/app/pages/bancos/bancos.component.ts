@@ -56,7 +56,7 @@ import { Banco } from '../../core/models';
             </mat-form-field>
 
             <button mat-flat-button class="save-btn" type="submit"
-                    [disabled]="bancoForm.invalid || saving">
+                    [disabled]="saving">
               <mat-spinner diameter="18" *ngIf="saving"></mat-spinner>
               <mat-icon *ngIf="!saving">add</mat-icon>
               <span>{{ saving ? 'Guardando...' : 'Agregar' }}</span>
@@ -154,7 +154,7 @@ import { Banco } from '../../core/models';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 900px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       margin-bottom: 24px;
@@ -324,7 +324,7 @@ export class BancosComponent implements OnInit {
   }
 
   crearBanco(): void {
-    if (this.bancoForm.invalid) return;
+    if (this.bancoForm.invalid) { this.bancoForm.markAllAsTouched(); return; }
     this.saving = true;
     this.errorCrear = '';
     const { nombre, codigo } = this.bancoForm.value;

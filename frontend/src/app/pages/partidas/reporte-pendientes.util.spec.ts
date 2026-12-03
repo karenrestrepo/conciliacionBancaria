@@ -151,8 +151,8 @@ describe('reporte-pendientes.util', () => {
 
       const filas = filasParaPdf([debito, credito]);
 
-      expect(filas[0]).toEqual(['10/07/2026', 'Pago proveedor', '-$120.000', 'Bancario']);
-      expect(filas[1]).toEqual(['11/07/2026', 'Consignación', '+$85.000', 'Contable']);
+      expect(filas[0]).toEqual(['10/07/2026', 'Pago proveedor', '-$120.000,00', 'Bancario']);
+      expect(filas[1]).toEqual(['11/07/2026', 'Consignación', '+$85.000,00', 'Contable']);
     });
 
     it('descripción null se muestra como celda vacía, no "null"', () => {

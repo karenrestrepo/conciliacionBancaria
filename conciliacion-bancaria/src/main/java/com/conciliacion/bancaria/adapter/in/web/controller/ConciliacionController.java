@@ -50,8 +50,10 @@ public class ConciliacionController {
     @PreAuthorize("hasAuthority('PERM_VER_CONCILIACIONES')")
     public ResponseEntity<ApiResponse<ConciliacionResponse>> obtener(
             @PathVariable Long id) {
-        return ResponseEntity.ok(
-                ApiResponse.ok(toResponse(conciliacionUseCase.obtenerPorId(id))));
+        ConciliacionResponse respuesta = toResponse(conciliacionUseCase.obtenerPorId(id));
+        respuesta.setExtractoCargado(!movimientoRepo.buscarTodosBancariosPorConciliacion(id).isEmpty());
+        respuesta.setAuxiliarCargado(!movimientoRepo.buscarTodosContablesPorConciliacion(id).isEmpty());
+        return ResponseEntity.ok(ApiResponse.ok(respuesta));
     }
 
     // ── Listar mis conciliaciones ─────────────────────────────────────────────

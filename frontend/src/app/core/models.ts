@@ -119,6 +119,8 @@ export interface Conciliacion {
   auxiliarConjunto: boolean | null;
   motivoAnulacion?: string | null;
   tsAnulacion?: string | null;
+  extractoCargado?: boolean;
+  auxiliarCargado?: boolean;
 }
 
 export interface Sugerencia {

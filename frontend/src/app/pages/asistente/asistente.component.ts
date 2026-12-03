@@ -121,7 +121,7 @@ type Mensaje = MensajeChat;
           <p *ngIf="p.explicacion">{{ p.explicacion }}</p>
           <p class="diferencia" *ngIf="p.diferencia">
             Los valores no coinciden: quedará una diferencia de
-            {{ valorAbsoluto(p.diferencia) | currency:'COP':'symbol':'1.0-2' }} como nueva partida pendiente.
+            {{ valorAbsoluto(p.diferencia) | currency:'COP':'symbol':'1.2-2' }} como nueva partida pendiente.
           </p>
           <p *ngIf="p.tipo === 'GASTO_BANCARIO' && p.estado === 'PENDIENTE'">
             Al confirmar, la descripción se recordará como gasto bancario de esta cuenta.
@@ -137,7 +137,7 @@ type Mensaje = MensajeChat;
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 900px; }
+    .page-container { padding: 32px; }
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
     .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0 0 20px; }
     .telegram { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; font-size: 14px; }

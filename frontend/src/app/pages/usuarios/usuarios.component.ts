@@ -153,6 +153,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
                 <mat-icon>{{ hidePass ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
               <mat-hint *ngIf="!editandoId">Mínimo 8 caracteres</mat-hint>
+              <mat-error *ngIf="form.get('password')?.hasError('required')">La contraseña es requerida</mat-error>
               <mat-error *ngIf="form.get('password')?.hasError('minlength')">Mínimo 8 caracteres</mat-error>
             </mat-form-field>
 
@@ -203,7 +204,7 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
 
           <div class="form-actions">
             <button mat-stroked-button type="button" (click)="cerrarFormulario()">Cancelar</button>
-            <button mat-flat-button color="primary" type="submit" [disabled]="guardando || form.invalid">
+            <button mat-flat-button color="primary" type="submit" [disabled]="guardando">
               <mat-spinner diameter="18" *ngIf="guardando"></mat-spinner>
               <span *ngIf="!guardando">{{ editandoId ? 'Guardar cambios' : 'Crear usuario' }}</span>
             </button>
@@ -215,8 +216,6 @@ const PERMISOS_ASIGNABLES: Permiso[] = [
   styles: [`
     .page-container {
       padding: 32px;
-      max-width: 1100px;
-      margin: 0 auto;
     }
 
     .page-header {
@@ -529,7 +528,7 @@ export class UsuariosComponent implements OnInit {
   }
 
   guardar(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.guardando = true;
     this.errorMsg = '';
 

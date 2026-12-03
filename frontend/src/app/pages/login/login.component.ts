@@ -73,7 +73,7 @@ import { AuthService } from '../../core/auth.service';
               </div>
 
               <button mat-flat-button color="primary" type="submit"
-                      class="submit-btn" [disabled]="loading || form.invalid">
+                      class="submit-btn" [disabled]="loading">
                 <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
                 <span *ngIf="!loading">Ingresar</span>
               </button>
@@ -243,7 +243,7 @@ export class LoginComponent {
   }
 
   onSubmit(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading = true;
     this.errorMsg = '';
 

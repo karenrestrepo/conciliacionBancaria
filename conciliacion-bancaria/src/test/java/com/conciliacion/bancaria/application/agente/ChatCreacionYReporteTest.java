@@ -134,8 +134,8 @@ class ChatCreacionYReporteTest {
 
         verify(pdf).generar(eq("Banco Ficticio — Período conciliado: 2026-11"), filas.capture());
         assertThat(filas.getValue()).containsExactly(
-                List.of("03/11/2026", "MOVIMIENTO 2", "-$1.200.000", "Bancario"),
-                List.of("09/11/2026", "MOVIMIENTO 1", "+$85.000", "Contable"));
+                List.of("03/11/2026", "MOVIMIENTO 2", "-$1.200.000,00", "Bancario"),
+                List.of("09/11/2026", "MOVIMIENTO 1", "+$85.000,00", "Contable"));
         assertThatThrownBy(() -> reportes.generar(10L, 99L, new FiltrosReporte(null, null, false)))
                 .isInstanceOf(RecursoNoEncontradoException.class);
     }

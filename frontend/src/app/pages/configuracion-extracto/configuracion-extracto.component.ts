@@ -599,7 +599,7 @@ const CAMPOS_ANCHO_FIJO: { valor: CampoAnchoFijo; etiqueta: string }[] = [
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 960px; }
+    .page-container { padding: 32px; }
 
     .page-header { margin-bottom: 24px; }
 

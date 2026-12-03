@@ -79,7 +79,7 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
             </div>
 
             <button mat-flat-button class="save-btn" type="submit"
-                    [disabled]="cuentaForm.invalid || saving">
+                    [disabled]="saving">
               <mat-spinner diameter="18" *ngIf="saving"></mat-spinner>
               <mat-icon *ngIf="!saving">add</mat-icon>
               <span>{{ saving ? 'Guardando...' : 'Agregar' }}</span>
@@ -174,7 +174,7 @@ import { Banco, Cuenta, TipoCuenta } from '../../core/models';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 900px; }
+    .page-container { padding: 32px; }
 
     .page-header { margin-bottom: 24px; }
 
@@ -340,7 +340,7 @@ export class CuentasComponent implements OnInit {
   }
 
   crearCuenta(): void {
-    if (this.cuentaForm.invalid) return;
+    if (this.cuentaForm.invalid) { this.cuentaForm.markAllAsTouched(); return; }
     this.saving = true;
     this.errorCrear = '';
     const { numeroCuenta, tipo, descripcion, auxiliarConjunto } = this.cuentaForm.value;

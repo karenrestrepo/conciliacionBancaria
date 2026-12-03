@@ -29,6 +29,13 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
   ],
   template: `
     <div class="page-container">
+      <div class="volver-fila">
+        <button mat-stroked-button routerLink="/conciliaciones" class="back-btn">
+          <mat-icon>arrow_back</mat-icon>
+          Volver
+        </button>
+      </div>
+
       <div class="page-header">
         <div>
           <h1 class="page-title">Sugerencias de Conciliación</h1>
@@ -43,40 +50,32 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
           </p>
         </div>
         <div class="header-actions">
-          <button mat-stroked-button routerLink="/conciliaciones" class="back-btn">
-            <mat-icon>arrow_back</mat-icon>
-            Volver
-          </button>
           <button mat-stroked-button class="partidas-btn"
                   *ngIf="conciliacion?.estado === 'EN_REVISION'"
                   [routerLink]="['/partidas', idConciliacion]">
-            <mat-icon>pending_actions</mat-icon>
             Ver Pendientes
           </button>
           <button mat-stroked-button class="gastos-btn"
                   *ngIf="conciliacion"
                   (click)="toggleGastos()">
-            <mat-icon>account_balance</mat-icon>
             Gastos bancarios
             <span class="gastos-badge" *ngIf="totalGastos > 0">{{ gruposGastos.length }}</span>
           </button>
           <!-- Reprocesar motor sin re-subir archivos -->
           <button mat-stroked-button class="reprocesar-btn"
-                  *ngIf="conciliacion?.estado === 'EN_REVISION' && canReview()"
+                  *ngIf="conciliacion?.estado === 'EN_REVISION' && canUpload()"
                   (click)="reprocesar()" [disabled]="reprocesando">
-            <mat-icon>refresh</mat-icon>
             {{ reprocesando ? 'Procesando...' : 'Reprocesar' }}
           </button>
           <!-- Subir nuevo auxiliar en EN_REVISION -->
           <button mat-stroked-button type="button" class="upload-aux-btn"
-                  *ngIf="conciliacion?.estado === 'EN_REVISION' && canReview()"
+                  *ngIf="conciliacion?.estado === 'EN_REVISION' && canUpload()"
                   (click)="alternarPanelAuxiliar()" [attr.aria-expanded]="auxiliarVisible">
-            <mat-icon>upload_file</mat-icon> Subir auxiliar
+            Subir auxiliar
           </button>
           <button mat-flat-button class="cerrar-btn"
                   *ngIf="conciliacion?.estado === 'EN_REVISION' && canClose()"
                   (click)="cerrar()">
-            <mat-icon>lock</mat-icon>
             Cerrar Conciliación
           </button>
         </div>
@@ -84,7 +83,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
 
       <!-- [hidden] y no *ngIf: ocultar el panel no debe cancelar una lectura en curso -->
       <mat-card class="panel-auxiliar" [hidden]="!auxiliarVisible"
-                *ngIf="auxiliarAbierto && conciliacion?.estado === 'EN_REVISION' && canReview()">
+                *ngIf="auxiliarAbierto && conciliacion?.estado === 'EN_REVISION' && canUpload()">
         <app-lectura-auxiliar-ia [idConciliacion]="idConciliacion" [bloqueado]="subiendoAuxiliar"
                                  (cargado)="onAuxiliarCargado($event)">
         </app-lectura-auxiliar-ia>
@@ -169,7 +168,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
                   <span class="cruce-monto"
                         [class.debito]="p.tipoMovimiento === 'DEBITO'"
                         [class.credito]="p.tipoMovimiento === 'CREDITO'">
-                    {{ p.tipoMovimiento === 'DEBITO' ? '−' : '+' }}{{ p.montoMovimiento | currency:'COP':'symbol':'1.0-0' }}
+                    {{ p.tipoMovimiento === 'DEBITO' ? '−' : '+' }}{{ p.montoMovimiento | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                   <span class="cruce-estado">Cruzada</span>
                 </div>
@@ -212,7 +211,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
                   <span class="grupo-count">{{ grupo.count }} registro{{ grupo.count !== 1 ? 's' : '' }}</span>
                   <span class="grupo-total" [ngClass]="grupo.tipo === 'DEBITO' ? 'monto-debito' : 'monto-credito'">
                     {{ grupo.tipo === 'DEBITO' ? '−' : '+' }}
-                    {{ grupo.total | currency:'COP':'symbol':'1.0-2' }}
+                    {{ grupo.total | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                   <mat-icon class="expand-icon">{{ isGrupoExpanded(grupo.descripcion) ? 'expand_less' : 'expand_more' }}</mat-icon>
                 </div>
@@ -233,7 +232,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
                       <td class="td-desc">{{ mov.descripcion }}</td>
                       <td class="td-monto" [ngClass]="mov.tipo === 'DEBITO' ? 'monto-debito' : 'monto-credito'">
                         {{ mov.tipo === 'DEBITO' ? '−' : '+' }}
-                        {{ mov.monto | currency:'COP':'symbol':'1.0-2' }}
+                        {{ mov.monto | currency:'COP':'symbol':'1.2-2' }}
                       </td>
                     </tr>
                   </tbody>
@@ -243,7 +242,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
             <div class="gastos-total-row">
               <span class="gastos-total-label">Total general gastos bancarios</span>
               <span class="gastos-total-valor monto-debito">
-                − {{ totalGastos | currency:'COP':'symbol':'1.0-2' }}
+                − {{ totalGastos | currency:'COP':'symbol':'1.2-2' }}
               </span>
             </div>
           </ng-container>
@@ -313,7 +312,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
                   <span class="tarjeta-tag" *ngIf="row.ultimosDigitosTarjeta">•••• {{ row.ultimosDigitosTarjeta }}</span>
                   <span class="mov-monto" [ngClass]="getTipoClass(row.tipoBancario)">
                     {{ row.tipoBancario === 'DEBITO' ? '−' : '+' }}
-                    {{ row.montoBancario | currency:'COP':'symbol':'1.0-2' }}
+                    {{ row.montoBancario | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                 </div>
               </td>
@@ -327,7 +326,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
                   <span class="mov-desc" [title]="row.descripcionContable">{{ row.descripcionContable }}</span>
                   <span class="mov-monto" [ngClass]="getTipoClass(row.tipoContable)">
                     {{ row.tipoContable === 'DEBITO' ? '−' : '+' }}
-                    {{ row.montoContable | currency:'COP':'symbol':'1.0-2' }}
+                    {{ row.montoContable | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                 </div>
               </td>
@@ -371,7 +370,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 1400px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;
@@ -383,6 +382,7 @@ import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxili
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
     .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
+    .volver-fila { margin-bottom: 12px; }
     .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
     .back-btn { color: var(--cb-text-muted); border-color: #d1d5db !important; border-radius: 8px !important; }
@@ -825,6 +825,11 @@ export class SugerenciasComponent implements OnInit {
   canReview(): boolean {
     const estado = this.conciliacion?.estado;
     return estado !== 'CERRADA' && estado !== 'ANULADA' && this.auth.hasPermiso('APROBAR_CONCILIACION');
+  }
+  /** Reprocesar y subir el auxiliar piden CARGAR_ARCHIVOS en el servidor, no APROBAR_CONCILIACION. */
+  canUpload(): boolean {
+    const estado = this.conciliacion?.estado;
+    return estado !== 'CERRADA' && estado !== 'ANULADA' && this.auth.hasPermiso('CARGAR_ARCHIVOS');
   }
   canClose(): boolean { return this.auth.hasPermiso('CERRAR_CONCILIACION'); }
 

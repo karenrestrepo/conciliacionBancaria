@@ -75,7 +75,7 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
               <mat-icon class="gastos-icon">account_balance</mat-icon>
               <div>
                 <p class="gastos-label">Gastos bancarios a registrar en contabilidad</p>
-                <p class="gastos-monto">{{ totalGastosBancarios | currency:'COP':'symbol':'1.0-0' }}</p>
+                <p class="gastos-monto">{{ totalGastosBancarios | currency:'COP':'symbol':'1.2-2' }}</p>
               </div>
             </div>
           </mat-card-content>
@@ -127,7 +127,7 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
                           [class.debito]="p.tipoMovimiento === 'DEBITO'"
                           [class.credito]="p.tipoMovimiento === 'CREDITO'">
                       {{ p.tipoMovimiento === 'DEBITO' ? '−' : '+' }}
-                      {{ p.montoMovimiento | currency:'COP':'symbol':'1.0-2' }}
+                      {{ p.montoMovimiento | currency:'COP':'symbol':'1.2-2' }}
                     </span>
                   </div>
                 </div>
@@ -135,7 +135,7 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
                 <!-- Nota de cruce incompleto -->
                 <div *ngIf="esIncompleto(p)" class="nota-incompleto">
                   <mat-icon>warning</mat-icon>
-                  <span>Cruce incompleto — diferencia: <strong>{{ getDiferenciaIncompleto(p) | currency:'COP':'symbol':'1.0-2' }}</strong></span>
+                  <span>Cruce incompleto — diferencia: <strong>{{ getDiferenciaIncompleto(p) | currency:'COP':'symbol':'1.2-2' }}</strong></span>
                 </div>
 
                 <!-- Nota arrastrada -->
@@ -176,7 +176,7 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
                     <mat-error>Formato YYYY-MM requerido</mat-error>
                   </mat-form-field>
                   <button mat-flat-button class="arrastrar-btn" type="submit"
-                          [disabled]="getArrastrarForm(p.id).invalid || saving[p.id]">
+                          [disabled]="saving[p.id]">
                     <mat-spinner diameter="16" *ngIf="saving[p.id]"></mat-spinner>
                     <span *ngIf="!saving[p.id]">Confirmar</span>
                   </button>
@@ -214,17 +214,17 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
                       </span>
                       <span class="otra-monto" [class.debito]="otra.tipoMovimiento === 'DEBITO'"
                                                [class.credito]="otra.tipoMovimiento === 'CREDITO'">
-                        {{ otra.tipoMovimiento === 'DEBITO' ? '−' : '+' }}{{ otra.montoMovimiento | currency:'COP':'symbol':'1.0-0' }}
+                        {{ otra.tipoMovimiento === 'DEBITO' ? '−' : '+' }}{{ otra.montoMovimiento | currency:'COP':'symbol':'1.2-2' }}
                       </span>
                     </div>
 
                     <!-- Resumen de la selección + confirmar -->
                     <div *ngIf="cruzarSeleccion.size > 0" class="cruzar-resumen">
                       <div class="cruzar-resumen-montos">
-                        <span>Origen: <strong>{{ montoSignado(p) | currency:'COP':'symbol':'1.0-0' }}</strong></span>
-                        <span>Seleccionados: <strong>{{ totalSeleccionados(p.id) | currency:'COP':'symbol':'1.0-0' }}</strong></span>
+                        <span>Origen: <strong>{{ montoSignado(p) | currency:'COP':'symbol':'1.2-2' }}</strong></span>
+                        <span>Seleccionados: <strong>{{ totalSeleccionados(p.id) | currency:'COP':'symbol':'1.2-2' }}</strong></span>
                         <span class="diferencia" [class.cero]="diferenciaCruce(p) === 0">
-                          Diferencia: <strong>{{ diferenciaCruce(p) | currency:'COP':'symbol':'1.0-0' }}</strong>
+                          Diferencia: <strong>{{ diferenciaCruce(p) | currency:'COP':'symbol':'1.2-2' }}</strong>
                         </span>
                       </div>
                       <button mat-flat-button class="confirmar-btn"
@@ -295,7 +295,7 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
                           [class.debito]="p.tipoMovimiento === 'DEBITO'"
                           [class.credito]="p.tipoMovimiento === 'CREDITO'">
                       {{ p.tipoMovimiento === 'DEBITO' ? '−' : '+' }}
-                      {{ p.montoMovimiento | currency:'COP':'symbol':'1.0-2' }}
+                      {{ p.montoMovimiento | currency:'COP':'symbol':'1.2-2' }}
                     </span>
                   </div>
                 </div>
@@ -308,7 +308,7 @@ import { generarPdfPendientes } from './reporte-pendientes-pdf';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 960px; }
+    .page-container { padding: 32px; }
     .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
     .page-title { font-size: 24px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
     .page-subtitle { font-size: 13px; color: var(--cb-text-muted); margin: 0; }
@@ -579,13 +579,18 @@ private arrastrarForms: Record<number, FormGroup> = {};
   }
 
   totalSeleccionados(idOrigen: number): number {
-    return this.partidas
+    return this.aCentavos(this.partidas
       .filter(p => this.cruzarSeleccion.has(p.id))
-      .reduce((s, p) => s + Math.abs(p.montoMovimiento ?? 0), 0);
+      .reduce((s, p) => s + Math.abs(p.montoMovimiento ?? 0), 0));
   }
 
   diferenciaCruce(origen: any): number {
-    return Math.abs(origen.montoMovimiento ?? 0) - this.totalSeleccionados(origen.id);
+    return this.aCentavos(Math.abs(origen.montoMovimiento ?? 0) - this.totalSeleccionados(origen.id));
+  }
+
+  /** Evita que sumas con decimales (0,1 + 0,2) dejen una diferencia fantasma de 0,0000001. */
+  private aCentavos(valor: number): number {
+    return Math.round(valor * 100) / 100;
   }
 
   // ── Acciones ──────────────────────────────────────────────────────────────
@@ -674,7 +679,7 @@ private arrastrarForms: Record<number, FormGroup> = {};
 
   arrastrar(partida: any): void {
     const form = this.arrastrarForms[partida.id];
-    if (form.invalid) return;
+    if (form.invalid) { form.markAllAsTouched(); return; }
     this.saving[partida.id] = true;
     const periodoDestino = form.value.periodoDestino;
     this.api.arrastrarPartida(this.idConciliacion, partida.id, periodoDestino).subscribe({

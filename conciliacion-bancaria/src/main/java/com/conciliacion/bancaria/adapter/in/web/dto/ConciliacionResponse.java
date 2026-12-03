@@ -29,4 +29,7 @@ public class ConciliacionResponse {
     private Boolean auxiliarConjunto;
     private String motivoAnulacion;
     private LocalDateTime tsAnulacion;
+    /** Solo al consultar una conciliación: permite retomar el asistente de carga en el paso correcto. */
+    private Boolean extractoCargado;
+    private Boolean auxiliarCargado;
 }

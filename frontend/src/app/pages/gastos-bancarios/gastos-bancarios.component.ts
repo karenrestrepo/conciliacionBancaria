@@ -65,7 +65,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
             </mat-form-field>
 
             <button mat-flat-button class="save-btn" type="submit"
-                    [disabled]="form.invalid || saving">
+                    [disabled]="saving">
               <mat-spinner diameter="18" *ngIf="saving"></mat-spinner>
               <mat-icon *ngIf="!saving">add</mat-icon>
               <span>{{ saving ? 'Guardando...' : 'Agregar' }}</span>
@@ -130,7 +130,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 760px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;
@@ -298,7 +298,7 @@ export class GastosBancariosComponent implements OnInit {
   }
 
   agregar(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.saving = true;
     this.errorAgregar = '';
     const { descripcion } = this.form.value;

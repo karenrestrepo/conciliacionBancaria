@@ -138,6 +138,9 @@ public class TelegramBot {
                 recibirArchivo(chat, persona, conversacion, mensaje);
             } else if (mensaje.has("text")) {
                 texto(chat, persona, conversacion, mensaje);
+            } else if (mensaje.has("voice") || mensaje.has("audio") || mensaje.has("video_note")) {
+                decir(chat, "Por ahora no puedo escuchar mensajes de voz ni audios. "
+                        + "Escríbame lo que necesita o adjunte el extracto o el auxiliar.");
             } else {
                 decir(chat, "Escriba un mensaje o adjunte el extracto o el auxiliar.");
             }

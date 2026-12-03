@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, AbstractControl } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -82,7 +83,7 @@ import { AuthService } from '../../core/auth.service';
               </div>
 
               <button mat-flat-button color="primary" type="submit"
-                      class="submit-btn" [disabled]="loading || formId.invalid">
+                      class="submit-btn" [disabled]="loading">
                 <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
                 <span *ngIf="!loading">Continuar</span>
               </button>
@@ -107,7 +108,7 @@ import { AuthService } from '../../core/auth.service';
               <div class="btn-row">
                 <button mat-stroked-button type="button" (click)="prevStep()">Atrás</button>
                 <button mat-flat-button color="primary" type="submit"
-                        class="submit-btn-sm" [disabled]="formEmpresa.invalid">
+                        class="submit-btn-sm" >
                   Continuar
                 </button>
               </div>
@@ -143,11 +144,12 @@ import { AuthService } from '../../core/auth.service';
 
               <mat-form-field appearance="outline" class="full-width" style="margin-top:8px">
                 <mat-label>Confirmar contraseña</mat-label>
-                <input matInput [type]="hidePass2 ? 'password' : 'text'" formControlName="confirmarPassword">
+                <input matInput [type]="hidePass2 ? 'password' : 'text'" formControlName="confirmarPassword" [errorStateMatcher]="matcherConfirmacion">
                 <button mat-icon-button [attr.aria-label]="hidePass2 ? 'Mostrar contraseña' : 'Ocultar contraseña'" matSuffix type="button" (click)="hidePass2 = !hidePass2">
                   <mat-icon>{{ hidePass2 ? 'visibility_off' : 'visibility' }}</mat-icon>
                 </button>
-                <mat-error *ngIf="formAdmin.hasError('passwordMismatch')">Las contraseñas no coinciden</mat-error>
+                <mat-error *ngIf="formAdmin.get('confirmarPassword')?.hasError('required')">Confirme la contraseña</mat-error>
+                <mat-error *ngIf="!formAdmin.get('confirmarPassword')?.hasError('required') && formAdmin.hasError('passwordMismatch')">Las contraseñas no coinciden</mat-error>
               </mat-form-field>
 
               <div class="error-message" *ngIf="errorMsg">
@@ -157,7 +159,7 @@ import { AuthService } from '../../core/auth.service';
               <div class="btn-row">
                 <button mat-stroked-button type="button" (click)="prevStep()">Atrás</button>
                 <button mat-flat-button color="primary" type="submit"
-                        class="submit-btn-sm" [disabled]="loading || formAdmin.invalid">
+                        class="submit-btn-sm" [disabled]="loading">
                   <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
                   <span *ngIf="!loading">Crear empresa</span>
                 </button>
@@ -411,7 +413,7 @@ export class RegistroComponent {
   }
 
   verificarEmpresa(): void {
-    if (this.formId.invalid) return;
+    if (this.formId.invalid) { this.formId.markAllAsTouched(); return; }
     this.loading = true;
     this.errorMsg = '';
 
@@ -434,9 +436,9 @@ export class RegistroComponent {
   }
 
   nextStep(): void {
-    if (this.currentStep === 1 && this.formEmpresa.valid) {
-      this.currentStep = 2;
-    }
+    if (this.currentStep !== 1) return;
+    if (this.formEmpresa.invalid) { this.formEmpresa.markAllAsTouched(); return; }
+    this.currentStep = 2;
   }
 
   prevStep(): void {
@@ -445,7 +447,7 @@ export class RegistroComponent {
   }
 
   registrar(): void {
-    if (this.formAdmin.invalid) return;
+    if (this.formAdmin.invalid) { this.formAdmin.markAllAsTouched(); return; }
     this.loading = true;
     this.errorMsg = '';
 
@@ -476,6 +478,13 @@ export class RegistroComponent {
   irLogin(): void {
     this.router.navigate(['/login']);
   }
+
+  /** Muestra el error "no coinciden" bajo el campo de confirmación (el validador es del grupo). */
+  matcherConfirmacion: ErrorStateMatcher = {
+    isErrorState: (control, form) =>
+      !!control && (control.invalid || !!form?.form?.hasError('passwordMismatch'))
+        && (control.touched || !!form?.submitted)
+  };
 
   private passwordMatch(control: AbstractControl) {
     const pwd = control.get('passwordAdmin')?.value;

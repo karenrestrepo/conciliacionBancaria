@@ -75,7 +75,8 @@ public class ReportePendientesUseCaseImpl implements ReportePendientesUseCase {
         BigDecimal valor = p.getMontoMovimiento() == null ? BigDecimal.ZERO : p.getMontoMovimiento().abs();
         var simbolos = DecimalFormatSymbols.getInstance(Locale.ROOT);
         simbolos.setGroupingSeparator('.');
-        String numero = new DecimalFormat("#,##0", simbolos).format(valor.setScale(0, RoundingMode.HALF_UP));
+        simbolos.setDecimalSeparator(',');
+        String numero = new DecimalFormat("#,##0.00", simbolos).format(valor.setScale(2, RoundingMode.HALF_UP));
         return List.of(
                 p.getFechaMovimiento() == null ? "" : FECHA.format(p.getFechaMovimiento()),
                 p.getDescripcionMovimiento() == null ? "" : p.getDescripcionMovimiento(),

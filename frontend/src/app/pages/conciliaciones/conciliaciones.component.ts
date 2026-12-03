@@ -119,14 +119,14 @@ import { Conciliacion } from '../../core/models';
           <ng-container matColumnDef="saldoExtracto">
             <th mat-header-cell *matHeaderCellDef>Saldo Extracto</th>
             <td mat-cell *matCellDef="let row">
-              {{ row.saldoExtracto != null ? (row.saldoExtracto | currency:'COP':'symbol':'1.0-0') : '—' }}
+              {{ row.saldoExtracto != null ? (row.saldoExtracto | currency:'COP':'symbol':'1.2-2') : '—' }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="saldoAuxiliar">
             <th mat-header-cell *matHeaderCellDef>Saldo Auxiliar</th>
             <td mat-cell *matCellDef="let row">
-              {{ row.saldoAuxiliar != null ? (row.saldoAuxiliar | currency:'COP':'symbol':'1.0-0') : '—' }}
+              {{ row.saldoAuxiliar != null ? (row.saldoAuxiliar | currency:'COP':'symbol':'1.2-2') : '—' }}
             </td>
           </ng-container>
 
@@ -134,7 +134,7 @@ import { Conciliacion } from '../../core/models';
             <th mat-header-cell *matHeaderCellDef>Diferencia</th>
             <td mat-cell *matCellDef="let row">
               <span [ngClass]="getDiferenciaClass(row.diferenciaSaldo)">
-                {{ row.diferenciaSaldo != null ? (row.diferenciaSaldo | currency:'COP':'symbol':'1.0-0') : '—' }}
+                {{ row.diferenciaSaldo != null ? (row.diferenciaSaldo | currency:'COP':'symbol':'1.2-2') : '—' }}
               </span>
             </td>
           </ng-container>
@@ -195,7 +195,7 @@ import { Conciliacion } from '../../core/models';
     </ng-template>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 1200px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;

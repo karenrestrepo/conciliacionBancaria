@@ -113,6 +113,9 @@ interface GrupoTarjetas {
                   <input matInput formControlName="periodo" inputmode="numeric" maxlength="7"
                          autocomplete="off" (input)="formatearPeriodo($event)"
                          [disabled]="!!conciliacion">
+                  <mat-error *ngIf="periodoForm.get('periodo')?.hasError('required')">
+                    Ingrese el período (AAAA-MM)
+                  </mat-error>
                   <mat-error *ngIf="periodoForm.get('periodo')?.hasError('pattern')">
                     Formato inválido. Use YYYY-MM
                   </mat-error>
@@ -130,7 +133,7 @@ interface GrupoTarjetas {
 
                 <div class="step-actions">
                   <button mat-flat-button class="primary-btn" type="submit"
-                          [disabled]="periodoForm.invalid || loadingPeriodo || !!conciliacion">
+                          [disabled]="loadingPeriodo || !!conciliacion">
                     <mat-spinner diameter="18" *ngIf="loadingPeriodo"></mat-spinner>
                     <span *ngIf="!loadingPeriodo">Crear Conciliación</span>
                   </button>
@@ -373,7 +376,7 @@ interface GrupoTarjetas {
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 900px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;
@@ -635,6 +638,9 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
       this.api.obtenerConciliacion(+id).subscribe({
         next: res => {
           this.conciliacion = res.data;
+          // Al volver a una conciliación ya iniciada se retoma donde quedó, sin pedir de nuevo lo que ya está.
+          this.extractoCargado = !!res.data.extractoCargado;
+          this.auxiliarCargado = !!res.data.auxiliarCargado;
           if (res.data.idBanco) {
             this.cargarConfiguracionExtracto(res.data.idBanco, res.data.idCuenta);
           }
@@ -693,7 +699,7 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
   }
 
   crearConciliacion(): void {
-    if (this.periodoForm.invalid) return;
+    if (this.periodoForm.invalid) { this.periodoForm.markAllAsTouched(); return; }
     this.loadingPeriodo = true;
     this.errorPeriodo = '';
     const { periodo, idCuenta } = this.periodoForm.value;
