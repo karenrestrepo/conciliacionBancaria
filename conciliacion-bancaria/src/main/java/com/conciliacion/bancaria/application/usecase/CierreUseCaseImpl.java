@@ -58,12 +58,14 @@ public class CierreUseCaseImpl implements CierreUseCase {
     public PartidaConciliatoria justificarPartida(Long idPartida,
                                                   String justificacion,
                                                   LocalDate fecha) {
+        exigirModificableLaDe(idPartida);
         return closureService.justificar(idPartida, justificacion, fecha);
     }
 
     @Override
     @Transactional
     public PartidaConciliatoria arrastrarPartida(Long idPartida, String periodoDestino, Long idUsuario) {
+        exigirModificableLaDe(idPartida);
         return closureService.arrastrarPartida(idPartida, periodoDestino, idUsuario);
     }
 
@@ -83,6 +85,17 @@ public class CierreUseCaseImpl implements CierreUseCase {
     @Override
     @Transactional
     public List<PartidaConciliatoria> cruzarPartidas(Long idConciliacion, Long idOrigen, List<Long> idsDestino, String tipo) {
+        exigirModificable(idConciliacion);
+        exigirModificableLaDe(idOrigen);
         return closureService.cruzarPartidas(idOrigen, idsDestino, tipo, idConciliacion);
+    }
+
+    private void exigirModificableLaDe(Long idPartida) {
+        partidaRepo.buscarPorId(idPartida)
+                .ifPresent(p -> exigirModificable(p.getIdConciliacion()));
+    }
+
+    private void exigirModificable(Long idConciliacion) {
+        conciliacionRepo.buscarPorId(idConciliacion).ifPresent(Conciliacion::exigirModificable);
     }
 }

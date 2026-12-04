@@ -19,8 +19,8 @@ describe('ConciliacionesComponent', () => {
   let authSpy: jasmine.SpyObj<AuthService>;
 
   beforeEach(async () => {
-    apiSpy = jasmine.createSpyObj('ApiService', ['listarConciliaciones']);
-    authSpy = jasmine.createSpyObj('AuthService', ['hasRole']);
+    apiSpy = jasmine.createSpyObj('ApiService', ['listarConciliaciones', 'anularConciliacion']);
+    authSpy = jasmine.createSpyObj('AuthService', ['hasPermiso']);
     apiSpy.listarConciliaciones.and.returnValue(of({ success: true, data: mockConciliaciones, message: '', timestamp: '' }));
 
     await TestBed.configureTestingModule({
@@ -58,6 +58,37 @@ describe('ConciliacionesComponent', () => {
     tick();
     expect(component.loading).toBeFalse();
   }));
+
+  describe('filtros', () => {
+    beforeEach(fakeAsync(() => { fixture.detectChanges(); tick(); }));
+
+    it('sin filtros muestra todas', () => {
+      expect(component.filtradas.length).toBe(2);
+      expect(component.hayFiltros()).toBeFalse();
+    });
+
+    it('filtra por estado', () => {
+      component.estado = 'CERRADA';
+      expect(component.filtradas.map(c => c.id)).toEqual([2]);
+    });
+
+    it('busca por período, banco o cuenta sin importar tildes ni mayúsculas', () => {
+      component.texto = '2025-02';
+      expect(component.filtradas.map(c => c.id)).toEqual([2]);
+      component.texto = 'BANCO test';
+      expect(component.filtradas.length).toBe(2);
+      component.texto = 'cc-001';
+      expect(component.filtradas.length).toBe(2);
+    });
+
+    it('sin coincidencias queda vacía y limpiarFiltros restablece', () => {
+      component.texto = 'zzz';
+      expect(component.filtradas.length).toBe(0);
+      expect(component.hayFiltros()).toBeTrue();
+      component.limpiarFiltros();
+      expect(component.filtradas.length).toBe(2);
+    });
+  });
 
   describe('getEstadoClass()', () => {
     it('retorna clase correcta para BORRADOR', () => {
@@ -103,12 +134,67 @@ describe('ConciliacionesComponent', () => {
 
   describe('canCreate()', () => {
     it('retorna true cuando el rol tiene permiso', () => {
-      authSpy.hasRole.and.returnValue(true);
+      authSpy.hasPermiso.and.returnValue(true);
       expect(component.canCreate()).toBeTrue();
     });
     it('retorna false cuando el rol no tiene permiso', () => {
-      authSpy.hasRole.and.returnValue(false);
+      authSpy.hasPermiso.and.returnValue(false);
       expect(component.canCreate()).toBeFalse();
+    });
+  });
+
+  describe('anulación', () => {
+    beforeEach(() => fixture.detectChanges());
+    afterEach(() => component.cancelarAnulacion());
+
+    it('abre una ventana emergente al pedir la anulación', () => {
+      component.pedirAnulacion(mockConciliaciones[0]);
+      fixture.detectChanges();
+
+      expect(document.querySelector('mat-dialog-container textarea')).not.toBeNull();
+    });
+
+    it('envía el motivo, cierra la ventana y recarga la lista', () => {
+      apiSpy.anularConciliacion.and.returnValue(of({ success: true, data: mockConciliaciones[1], message: '', timestamp: '' }));
+      component.pedirAnulacion(mockConciliaciones[1]);
+      component.motivo = '  Extracto equivocado  ';
+
+      component.confirmarAnulacion();
+
+      expect(apiSpy.anularConciliacion).toHaveBeenCalledWith(2, 'Extracto equivocado');
+      expect(component.porAnular).toBeNull();
+      expect(apiSpy.listarConciliaciones).toHaveBeenCalledTimes(2);
+    });
+
+    it('no anula sin motivo', () => {
+      component.pedirAnulacion(mockConciliaciones[0]);
+      component.motivo = '   ';
+
+      component.confirmarAnulacion();
+
+      expect(apiSpy.anularConciliacion).not.toHaveBeenCalled();
+    });
+
+    it('si el servidor falla, mantiene la ventana y muestra el error', () => {
+      apiSpy.anularConciliacion.and.returnValue(throwError(() => ({ error: { message: 'No permitido' } })));
+      component.pedirAnulacion(mockConciliaciones[0]);
+      component.motivo = 'motivo';
+
+      component.confirmarAnulacion();
+      fixture.detectChanges();
+
+      expect(component.porAnular).not.toBeNull();
+      expect(document.querySelector('mat-dialog-container')?.textContent).toContain('No permitido');
+    });
+
+    it('el botón solo aparece para quien puede anular', () => {
+      authSpy.hasPermiso.and.returnValue(false);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[aria-label="Anular conciliación"]')).toBeNull();
+
+      authSpy.hasPermiso.and.returnValue(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('[aria-label="Anular conciliación"]').length).toBe(2);
     });
   });
 });

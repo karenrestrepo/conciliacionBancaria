@@ -54,6 +54,15 @@ public class ConciliacionEntity {
     @Column(name = "diferencia_saldo", precision = 18, scale = 2)
     private BigDecimal diferenciaSaldo;
 
+    @Column(name = "motivo_anulacion", length = 500)
+    private String motivoAnulacion;
+
+    @Column(name = "id_usuario_anulador")
+    private Long idUsuarioAnulador;
+
+    @Column(name = "ts_anulacion")
+    private LocalDateTime tsAnulacion;
+
     @PrePersist
     public void prePersist() {
         if (tsCreacion == null) tsCreacion = LocalDateTime.now();

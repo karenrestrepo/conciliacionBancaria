@@ -36,9 +36,9 @@ public interface SugerenciaJpaRepository extends JpaRepository<SugerenciaEntity,
             + "AND s.estado IN ('PENDIENTE_REVISION', 'ACEPTADA')")
     Optional<SugerenciaEntity> findActivaByIdMovContable(@Param("idMovContable") Long idMovContable);
 
-    @Query("SELECT COUNT(s) FROM SugerenciaEntity s JOIN ConciliacionEntity c ON c.id = s.idConciliacion WHERE c.empresaId = :empresaId")
+    @Query("SELECT COUNT(s) FROM SugerenciaEntity s JOIN ConciliacionEntity c ON c.id = s.idConciliacion WHERE (c.empresaId = :empresaId OR (c.empresaId IS NULL AND :empresaId IS NULL)) AND c.estado <> com.conciliacion.bancaria.shared.EstadoConciliacion.ANULADA")
     long countByEmpresaId(@Param("empresaId") Long empresaId);
 
-    @Query("SELECT COUNT(s) FROM SugerenciaEntity s JOIN ConciliacionEntity c ON c.id = s.idConciliacion WHERE c.empresaId = :empresaId AND s.estado = :estado")
+    @Query("SELECT COUNT(s) FROM SugerenciaEntity s JOIN ConciliacionEntity c ON c.id = s.idConciliacion WHERE (c.empresaId = :empresaId OR (c.empresaId IS NULL AND :empresaId IS NULL)) AND s.estado = :estado AND c.estado <> com.conciliacion.bancaria.shared.EstadoConciliacion.ANULADA")
     long countByEmpresaIdAndEstado(@Param("empresaId") Long empresaId, @Param("estado") EstadoSugerencia estado);
 }

@@ -19,8 +19,8 @@ describe('ConfiguracionExtractoComponent', () => {
       'crearConfiguracion', 'actualizarConfiguracion', 'eliminarConfiguracion', 'probarConfiguracion'
     ]);
     apiSpy.listarBancos.and.returnValue(of({ success: true, message: '', data: [], timestamp: '' }));
-    authSpy = jasmine.createSpyObj('AuthService', ['hasRole', 'getToken']);
-    authSpy.hasRole.and.returnValue(true);
+    authSpy = jasmine.createSpyObj('AuthService', ['hasPermiso', 'getToken']);
+    authSpy.hasPermiso.and.returnValue(true);
 
     await TestBed.configureTestingModule({
       imports: [ConfiguracionExtractoComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule],

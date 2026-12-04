@@ -36,6 +36,7 @@ class RevisionUseCaseImplTest {
     @Mock private MovimientoRepositoryPort movimientoRepo;
     @Mock private EventLogPort eventLog;
     @Mock private PartidaRepositoryPort partidaRepo;
+    @Mock private com.conciliacion.bancaria.domain.port.out.ConciliacionRepositoryPort conciliacionRepo;
 
     private RevisionUseCaseImpl useCase;
 
@@ -44,7 +45,8 @@ class RevisionUseCaseImplTest {
     @BeforeEach
     void setUp() {
         MovimientoReversionService reversionService = new MovimientoReversionService(movimientoRepo, partidaRepo);
-        useCase = new RevisionUseCaseImpl(sugerenciaRepo, movimientoRepo, eventLog, reversionService);
+        useCase = new RevisionUseCaseImpl(sugerenciaRepo, movimientoRepo, eventLog, reversionService,
+                conciliacionRepo);
     }
 
     private Movimiento movimiento(Long id, EstadoMovimiento estado) {

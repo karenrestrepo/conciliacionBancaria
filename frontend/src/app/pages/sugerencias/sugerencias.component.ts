@@ -15,7 +15,8 @@ import { SelectionModel } from '@angular/cdk/collections';
 import { CurrencyPipe } from '@angular/common';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from '../../core/models';
+import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario, ResumenCargaAuxiliar } from '../../core/models';
+import { LecturaAuxiliarIaComponent } from '../nueva-conciliacion/lectura-auxiliar-ia.component';
 
 @Component({
   selector: 'app-sugerencias',
@@ -24,10 +25,17 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
     CommonModule, RouterModule, MatCardModule, MatTableModule,
     MatIconModule, MatButtonModule, MatChipsModule,
     MatProgressSpinnerModule, MatTooltipModule, MatDividerModule,
-    MatSnackBarModule, MatCheckboxModule, CurrencyPipe
+    MatSnackBarModule, MatCheckboxModule, CurrencyPipe, LecturaAuxiliarIaComponent
   ],
   template: `
     <div class="page-container">
+      <div class="volver-fila">
+        <button mat-stroked-button routerLink="/conciliaciones" class="back-btn">
+          <mat-icon>arrow_back</mat-icon>
+          Volver
+        </button>
+      </div>
+
       <div class="page-header">
         <div>
           <h1 class="page-title">Sugerencias de Conciliación</h1>
@@ -36,54 +44,54 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
             <span [ngClass]="getEstadoClass(conciliacion.estado)">
               {{ getEstadoLabel(conciliacion.estado) }}
             </span>
+            <span *ngIf="conciliacion.estado === 'ANULADA'">
+              (solo consulta). Motivo: {{ conciliacion.motivoAnulacion }}
+            </span>
           </p>
         </div>
         <div class="header-actions">
-          <button mat-stroked-button routerLink="/conciliaciones" class="back-btn">
-            <mat-icon>arrow_back</mat-icon>
-            Volver
-          </button>
-          <button mat-flat-button class="revision-btn"
-                  *ngIf="conciliacion?.estado === 'BORRADOR' && canReview()"
-                  (click)="pasarARevision()">
-            <mat-icon>rate_review</mat-icon>
-            Pasar a Revisión
-          </button>
           <button mat-stroked-button class="partidas-btn"
                   *ngIf="conciliacion?.estado === 'EN_REVISION'"
                   [routerLink]="['/partidas', idConciliacion]">
-            <mat-icon>pending_actions</mat-icon>
             Ver Pendientes
           </button>
           <button mat-stroked-button class="gastos-btn"
                   *ngIf="conciliacion"
                   (click)="toggleGastos()">
-            <mat-icon>account_balance</mat-icon>
             Gastos bancarios
             <span class="gastos-badge" *ngIf="totalGastos > 0">{{ gruposGastos.length }}</span>
           </button>
           <!-- Reprocesar motor sin re-subir archivos -->
           <button mat-stroked-button class="reprocesar-btn"
-                  *ngIf="conciliacion?.estado === 'EN_REVISION' && canReview()"
+                  *ngIf="conciliacion?.estado === 'EN_REVISION' && canUpload()"
                   (click)="reprocesar()" [disabled]="reprocesando">
-            <mat-icon>refresh</mat-icon>
             {{ reprocesando ? 'Procesando...' : 'Reprocesar' }}
           </button>
           <!-- Subir nuevo auxiliar en EN_REVISION -->
-          <label *ngIf="conciliacion?.estado === 'EN_REVISION' && canReview()"
-                 class="upload-aux-btn" [class.uploading]="subiendoAuxiliar">
-            <mat-icon>upload_file</mat-icon>
-            {{ subiendoAuxiliar ? 'Procesando...' : 'Subir auxiliar' }}
-            <input type="file" accept=".csv,.xls,.xlsx" (change)="onAuxiliarChange($event)" hidden>
-          </label>
+          <button mat-stroked-button type="button" class="upload-aux-btn"
+                  *ngIf="conciliacion?.estado === 'EN_REVISION' && canUpload()"
+                  (click)="alternarPanelAuxiliar()" [attr.aria-expanded]="auxiliarVisible">
+            Subir auxiliar
+          </button>
           <button mat-flat-button class="cerrar-btn"
                   *ngIf="conciliacion?.estado === 'EN_REVISION' && canClose()"
                   (click)="cerrar()">
-            <mat-icon>lock</mat-icon>
             Cerrar Conciliación
           </button>
         </div>
       </div>
+
+      <!-- [hidden] y no *ngIf: ocultar el panel no debe cancelar una lectura en curso -->
+      <mat-card class="panel-auxiliar" [hidden]="!auxiliarVisible"
+                *ngIf="auxiliarAbierto && conciliacion?.estado === 'EN_REVISION' && canUpload()">
+        <app-lectura-auxiliar-ia [idConciliacion]="idConciliacion" [bloqueado]="subiendoAuxiliar"
+                                 (cargado)="onAuxiliarCargado($event)">
+        </app-lectura-auxiliar-ia>
+        <label class="respaldo-csv">
+          Respaldo sin IA, solo CSV estándar:
+          <input type="file" accept=".csv" [disabled]="subiendoAuxiliar" (change)="onAuxiliarChange($event)">
+        </label>
+      </mat-card>
 
       <div *ngIf="loading" class="loading-container">
         <mat-spinner diameter="36"></mat-spinner>
@@ -160,7 +168,7 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
                   <span class="cruce-monto"
                         [class.debito]="p.tipoMovimiento === 'DEBITO'"
                         [class.credito]="p.tipoMovimiento === 'CREDITO'">
-                    {{ p.tipoMovimiento === 'DEBITO' ? '−' : '+' }}{{ p.montoMovimiento | currency:'COP':'symbol':'1.0-0' }}
+                    {{ p.tipoMovimiento === 'DEBITO' ? '−' : '+' }}{{ p.montoMovimiento | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                   <span class="cruce-estado">Cruzada</span>
                 </div>
@@ -175,9 +183,9 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
             <div class="gastos-title-row">
               <mat-icon class="gastos-title-icon">account_balance</mat-icon>
               <h2 class="gastos-title">Gastos bancarios agrupados</h2>
-              <span class="gastos-hint">Movimientos del extracto agrupados antes de la conciliación</span>
+              <span class="gastos-hint">Agrupados antes de conciliar</span>
             </div>
-            <button mat-icon-button (click)="mostrarGastos = false" class="close-gastos">
+            <button mat-icon-button aria-label="Cerrar gastos agrupados" matTooltip="Cerrar gastos agrupados" (click)="mostrarGastos = false" class="close-gastos">
               <mat-icon>close</mat-icon>
             </button>
           </div>
@@ -203,7 +211,7 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
                   <span class="grupo-count">{{ grupo.count }} registro{{ grupo.count !== 1 ? 's' : '' }}</span>
                   <span class="grupo-total" [ngClass]="grupo.tipo === 'DEBITO' ? 'monto-debito' : 'monto-credito'">
                     {{ grupo.tipo === 'DEBITO' ? '−' : '+' }}
-                    {{ grupo.total | currency:'COP':'symbol':'1.0-2' }}
+                    {{ grupo.total | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                   <mat-icon class="expand-icon">{{ isGrupoExpanded(grupo.descripcion) ? 'expand_less' : 'expand_more' }}</mat-icon>
                 </div>
@@ -224,7 +232,7 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
                       <td class="td-desc">{{ mov.descripcion }}</td>
                       <td class="td-monto" [ngClass]="mov.tipo === 'DEBITO' ? 'monto-debito' : 'monto-credito'">
                         {{ mov.tipo === 'DEBITO' ? '−' : '+' }}
-                        {{ mov.monto | currency:'COP':'symbol':'1.0-2' }}
+                        {{ mov.monto | currency:'COP':'symbol':'1.2-2' }}
                       </td>
                     </tr>
                   </tbody>
@@ -234,7 +242,7 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
             <div class="gastos-total-row">
               <span class="gastos-total-label">Total general gastos bancarios</span>
               <span class="gastos-total-valor monto-debito">
-                − {{ totalGastos | currency:'COP':'symbol':'1.0-2' }}
+                − {{ totalGastos | currency:'COP':'symbol':'1.2-2' }}
               </span>
             </div>
           </ng-container>
@@ -304,7 +312,7 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
                   <span class="tarjeta-tag" *ngIf="row.ultimosDigitosTarjeta">•••• {{ row.ultimosDigitosTarjeta }}</span>
                   <span class="mov-monto" [ngClass]="getTipoClass(row.tipoBancario)">
                     {{ row.tipoBancario === 'DEBITO' ? '−' : '+' }}
-                    {{ row.montoBancario | currency:'COP':'symbol':'1.0-2' }}
+                    {{ row.montoBancario | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                 </div>
               </td>
@@ -318,7 +326,7 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
                   <span class="mov-desc" [title]="row.descripcionContable">{{ row.descripcionContable }}</span>
                   <span class="mov-monto" [ngClass]="getTipoClass(row.tipoContable)">
                     {{ row.tipoContable === 'DEBITO' ? '−' : '+' }}
-                    {{ row.montoContable | currency:'COP':'symbol':'1.0-2' }}
+                    {{ row.montoContable | currency:'COP':'symbol':'1.2-2' }}
                   </span>
                 </div>
               </td>
@@ -337,12 +345,12 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
               <th mat-header-cell *matHeaderCellDef>Acciones</th>
               <td mat-cell *matCellDef="let row">
                 <div class="acciones-wrap" *ngIf="row.estado === 'PENDIENTE_REVISION' && canReview()">
-                  <button mat-icon-button class="accept-btn"
+                  <button mat-icon-button aria-label="Aceptar sugerencia" class="accept-btn"
                           matTooltip="Aceptar sugerencia"
                           (click)="aceptar(row)">
                     <mat-icon>check_circle</mat-icon>
                   </button>
-                  <button mat-icon-button class="reject-btn"
+                  <button mat-icon-button aria-label="Rechazar sugerencia" class="reject-btn"
                           matTooltip="Rechazar sugerencia"
                           (click)="rechazar(row)">
                     <mat-icon>cancel</mat-icon>
@@ -362,7 +370,7 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 1400px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;
@@ -372,38 +380,28 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
     }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
+    .volver-fila { margin-bottom: 12px; }
     .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
-    .back-btn { color: #6b7a8d; border-color: #d1d5db !important; border-radius: 8px !important; }
+    .back-btn { color: var(--cb-text-muted); border-color: #d1d5db !important; border-radius: 8px !important; }
 
-    .revision-btn {
-      background: #1a2332 !important; color: #fff !important;
-      border-radius: 8px !important; height: 42px; gap: 6px;
-    }
     .partidas-btn {
       border-color: #1a2332 !important; color: #1a2332 !important;
       border-radius: 8px !important; height: 42px; gap: 6px;
     }
     .reprocesar-btn {
-      border-color: #3d7ebf !important; color: #3d7ebf !important;
+      border-color: var(--cb-accent) !important; color: var(--cb-accent) !important;
       border-radius: 8px !important; height: 42px; gap: 6px;
     }
     .cerrar-btn {
-      background: #c0392b !important; color: #fff !important;
+      background: var(--cb-danger) !important; color: #fff !important;
       border-radius: 8px !important; height: 42px; gap: 6px;
     }
 
-    .upload-aux-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      border: 1px solid #3d7ebf; color: #3d7ebf;
-      border-radius: 8px; height: 42px; padding: 0 16px;
-      font-size: 14px; font-weight: 500; cursor: pointer;
-      transition: background 0.2s;
-    }
-    .upload-aux-btn:hover { background: #eff6ff; }
-    .upload-aux-btn.uploading { opacity: 0.7; cursor: default; }
+    .panel-auxiliar { padding: 0 16px 16px; margin-bottom: 16px; }
+    .respaldo-csv { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--cb-text-muted); }
 
     .loading-container { display: flex; justify-content: center; padding: 60px; }
 
@@ -422,20 +420,20 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .summary-icon mat-icon { color: #fff; font-size: 20px; }
-    .blue { background: #3d7ebf; } .amber { background: #f59e0b; }
-    .green { background: #22c55e; } .red { background: #e53935; }
+    .blue { background: var(--cb-accent); } .amber { background: var(--cb-warning); }
+    .green { background: var(--cb-success); } .red { background: var(--cb-danger); }
 
     .summary-value { display: block; font-size: 24px; font-weight: 700; color: #1a2332; }
-    .summary-label { display: block; font-size: 12px; color: #6b7a8d; }
+    .summary-label { display: block; font-size: 12px; color: var(--cb-text-muted); }
 
     .bulk-toolbar {
       display: flex; align-items: center; gap: 12px;
-      background: #eff6ff; border: 1px solid #bfdbfe;
+      background: var(--cb-accent-faint); border: 1px solid var(--cb-accent-line);
       border-radius: 10px; padding: 12px 20px; margin-bottom: 16px;
     }
-    .bulk-count { font-size: 14px; font-weight: 600; color: #1e40af; flex: 1; }
+    .bulk-count { font-size: 14px; font-weight: 600; color: var(--cb-accent-strong); flex: 1; }
     .bulk-accept-btn {
-      background: #16a34a !important; color: #fff !important;
+      background: var(--cb-success) !important; color: #fff !important;
       border-radius: 8px !important; gap: 6px; height: 38px;
     }
     .bulk-clear-btn { border-radius: 8px !important; }
@@ -447,109 +445,110 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center;
-      padding: 60px; color: #6b7a8d;
+      padding: 60px; color: var(--cb-text-muted);
     }
     .empty-state mat-icon { font-size: 48px; width: 48px; height: 48px; color: #b0bec5; margin-bottom: 12px; }
-    .empty-hint { font-size: 13px; color: #9ca3af; margin: 4px 0 0; }
+    .empty-hint { font-size: 13px; color: var(--cb-text-subtle); margin: 4px 0 0; }
 
     .data-table { width: 100%; }
     .mat-mdc-header-row { background: #f8fafc; }
     .mat-mdc-header-cell {
       font-size: 12px !important; font-weight: 600 !important;
-      color: #6b7a8d !important; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--cb-text-muted) !important; text-transform: uppercase; letter-spacing: 0.5px;
     }
     .mat-mdc-cell { padding: 12px 16px !important; vertical-align: middle; }
     .data-row:hover { background: #f8fafc; }
-    .row-aceptada { background: #f0fdf4; }
-    .row-rechazada { background: #fef2f2; }
+    .row-aceptada { background: var(--cb-success-faint); }
+    .row-rechazada { background: var(--cb-danger-faint); }
 
     .confianza-wrap { display: flex; align-items: center; gap: 8px; min-width: 100px; }
     .confianza-bar { flex: 1; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
     .confianza-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
-    .conf-high { background: #22c55e; } .conf-mid { background: #f59e0b; } .conf-low { background: #e53935; }
+    .conf-high { background: var(--cb-success); } .conf-mid { background: var(--cb-warning); } .conf-low { background: var(--cb-danger); }
     .confianza-pct { font-size: 12px; font-weight: 600; color: #1a2332; white-space: nowrap; }
 
-    .criterio-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
-    .crit-exacto { background: #dbeafe; color: #1e40af; }
-    .crit-fecha { background: #e0e7ff; color: #3730a3; }
-    .crit-aprox { background: #fef3c7; color: #92400e; }
+    .criterio-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .crit-exacto { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .crit-fecha { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .crit-aprox { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
 
     .mov-info { display: flex; flex-direction: column; gap: 2px; }
-    .mov-fecha { font-size: 11px; color: #9ca3af; }
+    .mov-fecha { font-size: 12px; color: var(--cb-text-subtle); }
     .mov-desc { font-size: 13px; color: #1a2332; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tarjeta-tag {
-      align-self: flex-start; background: #f3f4f6; color: #4b5563; font-size: 10px;
+      align-self: flex-start; background: #f3f4f6; color: #4b5563; font-size: 12px;
       font-weight: 600; padding: 1px 7px; border-radius: 9px; letter-spacing: 0.5px;
     }
     .mov-monto { font-size: 13px; font-weight: 600; }
-    .tipo-debito { color: #e53935; } .tipo-credito { color: #22c55e; }
+    .tipo-debito { color: var(--cb-danger); } .tipo-credito { color: var(--cb-success); }
 
-    .estado-chip { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
-    .sug-pendiente { background: #fef3c7; color: #92400e; }
-    .sug-aceptada { background: #dcfce7; color: #166534; }
-    .sug-rechazada { background: #fee2e2; color: #991b1b; }
+    .estado-chip { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .sug-pendiente { background: var(--cb-warning-soft); color: var(--cb-warning-text); }
+    .sug-aceptada { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .sug-rechazada { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
     .sug-reasignada { background: #f3f4f6; color: #374151; }
 
     .acciones-wrap { display: flex; gap: 4px; }
-    .accept-btn { color: #22c55e !important; }
-    .reject-btn { color: #e53935 !important; }
-    .no-action { color: #9ca3af; font-size: 14px; }
+    .accept-btn { color: var(--cb-success) !important; }
+    .reject-btn { color: var(--cb-danger) !important; }
+    .no-action { color: var(--cb-text-subtle); font-size: 14px; }
 
-    .estado-borrador { color: #92400e; font-weight: 500; }
-    .estado-revision { color: #9a3412; font-weight: 500; }
-    .estado-cerrada { color: #166534; font-weight: 500; }
+    .estado-borrador { color: var(--cb-text-strong); font-weight: 500; }
+    .estado-revision { color: var(--cb-warning-text); font-weight: 500; }
+    .estado-anulada { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
+    .estado-cerrada { color: var(--cb-success-text); font-weight: 500; }
 
     /* Cruces manuales */
     .cruces-toggle-wrap { margin-bottom: 16px; }
     .cruces-toggle-btn {
       display: flex; align-items: center; justify-content: space-between;
-      width: 100%; background: #eff6ff; border: 1.5px solid #bfdbfe;
+      width: 100%; background: var(--cb-accent-faint); border: 1.5px solid var(--cb-accent-line);
       border-radius: 10px; padding: 12px 16px;
-      cursor: pointer; font-size: 14px; color: #1e40af;
+      cursor: pointer; font-size: 14px; color: var(--cb-accent-strong);
       transition: all 0.15s;
     }
-    .cruces-toggle-btn:hover { background: #dbeafe; border-color: #93c5fd; }
+    .cruces-toggle-btn:hover { background: var(--cb-accent-soft); border-color: var(--cb-accent-line); }
     .cruces-toggle-left { display: flex; align-items: center; gap: 10px; }
-    .cruces-toggle-icon { font-size: 20px; width: 20px; height: 20px; color: #1d4ed8; }
+    .cruces-toggle-icon { font-size: 20px; width: 20px; height: 20px; color: var(--cb-accent-strong); }
     .cruces-toggle-label { font-weight: 600; }
     .cruces-toggle-count {
-      background: #1d4ed8; color: #fff;
+      background: var(--cb-accent-strong); color: #fff;
       padding: 1px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;
     }
-    .cruces-toggle-arrow { color: #1d4ed8; }
+    .cruces-toggle-arrow { color: var(--cb-accent-strong); }
     .cruces-section {
-      margin-top: 8px; border: 1.5px solid #bfdbfe;
-      border-radius: 10px; padding: 16px 20px; background: #f0f7ff;
+      margin-top: 8px; border: 1.5px solid var(--cb-accent-line);
+      border-radius: 10px; padding: 16px 20px; background: var(--cb-accent-faint);
     }
     .cruce-card { margin-bottom: 8px !important; border-radius: 8px !important; box-shadow: 0 1px 4px rgba(0,0,0,0.05) !important; }
     .cruce-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .cruce-fecha { font-size: 12px; color: #6b7a8d; flex-shrink: 0; }
+    .cruce-fecha { font-size: 12px; color: var(--cb-text-muted); flex-shrink: 0; }
     .cruce-desc { flex: 1; font-size: 13px; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cruce-monto { font-size: 13px; font-weight: 600; flex-shrink: 0; }
-    .cruce-monto.debito  { color: #dc2626; }
-    .cruce-monto.credito { color: #16a34a; }
-    .cruce-estado { background: #dbeafe; color: #1e40af; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+    .cruce-monto.debito  { color: var(--cb-danger); }
+    .cruce-monto.credito { color: var(--cb-success); }
+    .cruce-estado { background: var(--cb-accent-soft); color: var(--cb-accent-strong); padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
     .origen-badge { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; flex-shrink: 0; }
     .origen-badge mat-icon { font-size: 13px; width: 13px; height: 13px; }
-    .origen-badge.bancario { background: #dbeafe; color: #1e40af; }
-    .origen-badge.contable { background: #ede9fe; color: #5b21b6; }
+    .origen-badge.bancario { background: var(--cb-accent-soft); color: var(--cb-accent-strong); }
+    .origen-badge.contable { background: var(--cb-neutral-soft); color: var(--cb-text-strong); }
 
     .gastos-btn {
-      border-color: #7c3aed !important; color: #7c3aed !important;
+      border-color: var(--cb-accent) !important; color: var(--cb-accent) !important;
       border-radius: 8px !important; height: 42px; gap: 6px; position: relative;
     }
     .gastos-badge {
-      background: #7c3aed; color: #fff;
-      border-radius: 10px; font-size: 11px; font-weight: 700;
+      background: var(--cb-accent); color: #fff;
+      border-radius: 10px; font-size: 12px; font-weight: 700;
       padding: 1px 6px; margin-left: 4px;
     }
 
     .gastos-section {
       margin-top: 28px;
-      border: 1.5px solid #ede9fe;
+      border: 1.5px solid var(--cb-accent-soft);
       border-radius: 12px;
       padding: 20px 24px;
-      background: #faf5ff;
+      background: var(--cb-accent-faint);
     }
 
     .gastos-header {
@@ -559,19 +558,19 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
     .gastos-title-row {
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .gastos-title-icon { color: #7c3aed; }
+    .gastos-title-icon { color: var(--cb-accent); }
     .gastos-title { font-size: 17px; font-weight: 600; color: #1a2332; margin: 0; }
-    .gastos-hint { font-size: 12px; color: #7c3aed; background: #ede9fe; padding: 2px 10px; border-radius: 20px; }
-    .close-gastos { color: #6b7a8d !important; }
+    .gastos-hint { font-size: 12px; color: var(--cb-accent); background: var(--cb-accent-soft); padding: 2px 10px; border-radius: 20px; }
+    .close-gastos { color: var(--cb-text-muted) !important; }
 
     .loading-center { display: flex; justify-content: center; padding: 28px; }
 
     .gastos-empty {
       display: flex; align-items: flex-start; gap: 10px;
       background: #f3f4f6; border-radius: 8px; padding: 16px;
-      font-size: 13px; color: #6b7a8d;
+      font-size: 13px; color: var(--cb-text-muted);
     }
-    .gastos-empty mat-icon { color: #9ca3af; flex-shrink: 0; }
+    .gastos-empty mat-icon { color: var(--cb-text-subtle); flex-shrink: 0; }
 
     .grupo-card {
       border-radius: 10px !important;
@@ -585,18 +584,18 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
       padding: 14px 18px; cursor: pointer; user-select: none;
       transition: background 0.15s;
     }
-    .grupo-header:hover { background: #f5f3ff; }
+    .grupo-header:hover { background: var(--cb-accent-faint); }
 
     .grupo-left { display: flex; align-items: center; gap: 10px; }
-    .grupo-icon { font-size: 18px; width: 18px; height: 18px; color: #7c3aed; }
+    .grupo-icon { font-size: 18px; width: 18px; height: 18px; color: var(--cb-accent); }
     .grupo-desc { font-size: 14px; font-weight: 600; color: #1a2332; font-family: monospace; }
 
     .grupo-right { display: flex; align-items: center; gap: 16px; }
-    .grupo-count { font-size: 13px; color: #6b7a8d; }
+    .grupo-count { font-size: 13px; color: var(--cb-text-muted); }
     .grupo-total { font-size: 15px; font-weight: 700; }
-    .monto-debito  { color: #dc2626; }
-    .monto-credito { color: #16a34a; }
-    .expand-icon { color: #7c3aed; transition: transform 0.2s; }
+    .monto-debito  { color: var(--cb-danger); }
+    .monto-credito { color: var(--cb-success); }
+    .expand-icon { color: var(--cb-accent); transition: transform 0.2s; }
 
     .grupo-detalle { padding: 0 18px 14px; }
 
@@ -604,12 +603,12 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
       width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px;
     }
     .detalle-table th {
-      text-align: left; font-size: 11px; font-weight: 600; color: #6b7a8d;
+      text-align: left; font-size: 12px; font-weight: 600; color: var(--cb-text-muted);
       text-transform: uppercase; letter-spacing: 0.4px;
       padding: 6px 12px; border-bottom: 1px solid #e5e7eb;
     }
-    .detalle-table tr:hover td { background: #faf5ff; }
-    .td-fecha  { padding: 8px 12px; color: #6b7a8d; white-space: nowrap; }
+    .detalle-table tr:hover td { background: var(--cb-accent-faint); }
+    .td-fecha  { padding: 8px 12px; color: var(--cb-text-muted); white-space: nowrap; }
     .td-desc   { padding: 8px 12px; color: #1a2332; }
     .td-monto  { padding: 8px 12px; text-align: right; font-weight: 600; white-space: nowrap; }
     .th-monto  { text-align: right; }
@@ -617,10 +616,10 @@ import { Conciliacion, Sugerencia, MovimientoAgrupado, GrupoGastoBancario } from
     .gastos-total-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 14px 18px; margin-top: 8px;
-      background: #ede9fe; border-radius: 10px;
+      background: var(--cb-accent-soft); border-radius: 10px;
       font-weight: 700;
     }
-    .gastos-total-label { font-size: 14px; color: #4c1d95; }
+    .gastos-total-label { font-size: 14px; color: var(--cb-accent-strong); }
     .gastos-total-valor { font-size: 17px; }
   `]
 })
@@ -631,6 +630,8 @@ export class SugerenciasComponent implements OnInit {
   idConciliacion = 0;
   aceptandoLote = false;
   subiendoAuxiliar = false;
+  auxiliarAbierto = false;
+  auxiliarVisible = false;
   reprocesando = false;
   columns = ['select', 'confianza', 'criterio', 'movBancario', 'movContable', 'estado', 'acciones'];
 
@@ -758,29 +759,43 @@ export class SugerenciasComponent implements OnInit {
     setTimeout(poll, 1500);
   }
 
+  alternarPanelAuxiliar(): void {
+    this.auxiliarVisible = !this.auxiliarVisible;
+    this.auxiliarAbierto = true;
+  }
+
+  /** El backend ya guardó el auxiliar, por cualquiera de las dos formas de carga. */
+  onAuxiliarCargado(resumen: ResumenCargaAuxiliar): void {
+    this.auxiliarAbierto = false;
+    this.auxiliarVisible = false;
+    const partes = [`${resumen.nuevos} movimiento(s) nuevo(s)`];
+    if (resumen.anulados > 0) {
+      partes.push(`${resumen.anulados} anulado(s)` +
+        (resumen.revertidos > 0 ? ` (${resumen.revertidos} conciliación(es) revertida(s))` : ''));
+    }
+    this.snackBar.open(`Auxiliar cargado: ${partes.join(', ')}.`, 'Cerrar', { duration: 5000 });
+
+    if (resumen.jobId) {
+      this.pollJobAndReload(resumen.jobId);
+    } else {
+      // Sin renglones nuevos que enviar al motor — igual puede haber anulados
+      // que cambiaron el estado de sugerencias/movimientos; refrescar la vista.
+      this.api.obtenerConciliacion(this.idConciliacion).subscribe(r => { this.conciliacion = r.data; });
+      this.cargarSugerencias();
+    }
+  }
+
   onAuxiliarChange(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Permite volver a elegir el mismo archivo
+    input.value = '';
     if (!file || this.subiendoAuxiliar) return;
     this.subiendoAuxiliar = true;
     this.api.cargarAuxiliar(this.idConciliacion, file).subscribe({
       next: res => {
         this.subiendoAuxiliar = false;
-        const resumen = res.data;
-        const partes = [`${resumen.nuevos} movimiento(s) nuevo(s)`];
-        if (resumen.anulados > 0) {
-          partes.push(`${resumen.anulados} anulado(s)` +
-            (resumen.revertidos > 0 ? ` (${resumen.revertidos} conciliación(es) revertida(s))` : ''));
-        }
-        this.snackBar.open(`Auxiliar cargado: ${partes.join(', ')}.`, 'Cerrar', { duration: 5000 });
-
-        if (resumen.jobId) {
-          this.pollJobAndReload(resumen.jobId);
-        } else {
-          // Sin renglones nuevos que enviar al motor — igual puede haber anulados
-          // que cambiaron el estado de sugerencias/movimientos; refrescar la vista.
-          this.api.obtenerConciliacion(this.idConciliacion).subscribe(r => { this.conciliacion = r.data; });
-          this.cargarSugerencias();
-        }
+        this.onAuxiliarCargado(res.data);
       },
       error: err => {
         this.subiendoAuxiliar = false;
@@ -806,17 +821,17 @@ export class SugerenciasComponent implements OnInit {
     }
   }
 
-  pasarARevision(): void {
-    this.api.pasarARevision(this.idConciliacion).subscribe({
-      next: res => {
-        this.conciliacion = res.data;
-        this.snackBar.open('Conciliación pasada a revisión', 'Cerrar', { duration: 3000, panelClass: 'snack-success' });
-      }
-    });
+  /** Una conciliación cerrada o anulada es de solo consulta. */
+  canReview(): boolean {
+    const estado = this.conciliacion?.estado;
+    return estado !== 'CERRADA' && estado !== 'ANULADA' && this.auth.hasPermiso('APROBAR_CONCILIACION');
   }
-
-  canReview(): boolean { return this.auth.hasRole('CONTADOR', 'ADMIN'); }
-  canClose(): boolean { return this.auth.hasRole('CONTADOR'); }
+  /** Reprocesar y subir el auxiliar piden CARGAR_ARCHIVOS en el servidor, no APROBAR_CONCILIACION. */
+  canUpload(): boolean {
+    const estado = this.conciliacion?.estado;
+    return estado !== 'CERRADA' && estado !== 'ANULADA' && this.auth.hasPermiso('CARGAR_ARCHIVOS');
+  }
+  canClose(): boolean { return this.auth.hasPermiso('CERRAR_CONCILIACION'); }
 
   cerrar(): void {
     this.api.cerrarConciliacion(this.idConciliacion).subscribe({
@@ -931,14 +946,15 @@ export class SugerenciasComponent implements OnInit {
 
   getEstadoClass(estado: string): string {
     const map: Record<string, string> = {
-      'BORRADOR': 'estado-borrador', 'EN_REVISION': 'estado-revision', 'CERRADA': 'estado-cerrada'
+      'BORRADOR': 'estado-borrador', 'EN_REVISION': 'estado-revision', 'CERRADA': 'estado-cerrada',
+      'ANULADA': 'estado-anulada'
     };
     return map[estado] ?? '';
   }
 
   getEstadoLabel(estado: string): string {
     const map: Record<string, string> = {
-      'BORRADOR': 'Borrador', 'EN_REVISION': 'En Revisión', 'CERRADA': 'Cerrada'
+      'BORRADOR': 'Borrador', 'EN_REVISION': 'En Revisión', 'CERRADA': 'Cerrada', 'ANULADA': 'Anulada'
     };
     return map[estado] ?? estado;
   }

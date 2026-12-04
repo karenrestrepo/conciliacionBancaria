@@ -24,7 +24,7 @@ public class CuentaController {
     // ── Cuentas de un banco específico ──────────────────────────────────────
 
     @GetMapping("/api/v1/bancos/{idBanco}/cuentas")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_VER_CONCILIACIONES','PERM_GESTIONAR_BANCOS','PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<List<CuentaResponse>>> listarPorBanco(
             @PathVariable Long idBanco) {
         List<CuentaResponse> lista = cuentaUseCase.listarPorBanco(idBanco).stream()
@@ -34,7 +34,7 @@ public class CuentaController {
     }
 
     @PostMapping("/api/v1/bancos/{idBanco}/cuentas")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<CuentaResponse>> crear(
             @PathVariable Long idBanco,
             @Valid @RequestBody CuentaRequest request) {
@@ -50,7 +50,7 @@ public class CuentaController {
     }
 
     @PatchMapping("/api/v1/cuentas/{id}/estado")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<CuentaResponse>> cambiarEstado(
             @PathVariable Long id,
             @RequestParam boolean activo) {
@@ -60,7 +60,7 @@ public class CuentaController {
     }
 
     @DeleteMapping("/api/v1/cuentas/{id}")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<Void>> eliminar(@PathVariable Long id) {
         cuentaUseCase.eliminar(id);
         return ResponseEntity.ok(ApiResponse.ok("Cuenta eliminada", null));
@@ -69,7 +69,7 @@ public class CuentaController {
     // ── Todas las cuentas activas (para dropdowns) ────────────────────────
 
     @GetMapping("/api/v1/cuentas")
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_VER_CONCILIACIONES','PERM_GESTIONAR_BANCOS','PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<List<CuentaResponse>>> listarTodas() {
         Long empresaId = empresaIdActual();
         List<CuentaResponse> lista = cuentaUseCase.listarActivasPorEmpresa(empresaId).stream()

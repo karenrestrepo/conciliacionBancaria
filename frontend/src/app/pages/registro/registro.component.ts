@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, AbstractControl } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -82,7 +83,7 @@ import { AuthService } from '../../core/auth.service';
               </div>
 
               <button mat-flat-button color="primary" type="submit"
-                      class="submit-btn" [disabled]="loading || formId.invalid">
+                      class="submit-btn" [disabled]="loading">
                 <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
                 <span *ngIf="!loading">Continuar</span>
               </button>
@@ -107,7 +108,7 @@ import { AuthService } from '../../core/auth.service';
               <div class="btn-row">
                 <button mat-stroked-button type="button" (click)="prevStep()">Atrás</button>
                 <button mat-flat-button color="primary" type="submit"
-                        class="submit-btn-sm" [disabled]="formEmpresa.invalid">
+                        class="submit-btn-sm" >
                   Continuar
                 </button>
               </div>
@@ -133,7 +134,7 @@ import { AuthService } from '../../core/auth.service';
               <mat-form-field appearance="outline" class="full-width">
                 <mat-label>Contraseña</mat-label>
                 <input matInput [type]="hidePass ? 'password' : 'text'" formControlName="passwordAdmin">
-                <button mat-icon-button matSuffix type="button" (click)="hidePass = !hidePass">
+                <button mat-icon-button [attr.aria-label]="hidePass ? 'Mostrar contraseña' : 'Ocultar contraseña'" matSuffix type="button" (click)="hidePass = !hidePass">
                   <mat-icon>{{ hidePass ? 'visibility_off' : 'visibility' }}</mat-icon>
                 </button>
                 <mat-hint>Mínimo 8 caracteres</mat-hint>
@@ -143,11 +144,12 @@ import { AuthService } from '../../core/auth.service';
 
               <mat-form-field appearance="outline" class="full-width" style="margin-top:8px">
                 <mat-label>Confirmar contraseña</mat-label>
-                <input matInput [type]="hidePass2 ? 'password' : 'text'" formControlName="confirmarPassword">
-                <button mat-icon-button matSuffix type="button" (click)="hidePass2 = !hidePass2">
+                <input matInput [type]="hidePass2 ? 'password' : 'text'" formControlName="confirmarPassword" [errorStateMatcher]="matcherConfirmacion">
+                <button mat-icon-button [attr.aria-label]="hidePass2 ? 'Mostrar contraseña' : 'Ocultar contraseña'" matSuffix type="button" (click)="hidePass2 = !hidePass2">
                   <mat-icon>{{ hidePass2 ? 'visibility_off' : 'visibility' }}</mat-icon>
                 </button>
-                <mat-error *ngIf="formAdmin.hasError('passwordMismatch')">Las contraseñas no coinciden</mat-error>
+                <mat-error *ngIf="formAdmin.get('confirmarPassword')?.hasError('required')">Confirme la contraseña</mat-error>
+                <mat-error *ngIf="!formAdmin.get('confirmarPassword')?.hasError('required') && formAdmin.hasError('passwordMismatch')">Las contraseñas no coinciden</mat-error>
               </mat-form-field>
 
               <div class="error-message" *ngIf="errorMsg">
@@ -157,7 +159,7 @@ import { AuthService } from '../../core/auth.service';
               <div class="btn-row">
                 <button mat-stroked-button type="button" (click)="prevStep()">Atrás</button>
                 <button mat-flat-button color="primary" type="submit"
-                        class="submit-btn-sm" [disabled]="loading || formAdmin.invalid">
+                        class="submit-btn-sm" [disabled]="loading">
                   <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
                   <span *ngIf="!loading">Crear empresa</span>
                 </button>
@@ -194,7 +196,7 @@ import { AuthService } from '../../core/auth.service';
     .brand-logo {
       width: 56px;
       height: 56px;
-      background: #3d7ebf;
+      background: var(--cb-accent);
       border-radius: 12px;
       display: flex;
       align-items: center;
@@ -212,7 +214,7 @@ import { AuthService } from '../../core/auth.service';
 
     .registro-left p {
       font-size: 15px;
-      color: #8a9bb0;
+      color: var(--cb-text-subtle);
       margin: 0 0 48px;
       line-height: 1.6;
     }
@@ -222,7 +224,7 @@ import { AuthService } from '../../core/auth.service';
       align-items: center;
       gap: 16px;
       margin-bottom: 20px;
-      color: #8a9bb0;
+      color: var(--cb-text-subtle);
       font-size: 14px;
     }
 
@@ -239,8 +241,8 @@ import { AuthService } from '../../core/auth.service';
       flex-shrink: 0;
     }
 
-    .step-dot.active { background: #3d7ebf; color: #fff; }
-    .step-dot.done { background: #27ae60; color: #fff; }
+    .step-dot.active { background: var(--cb-accent); color: #fff; }
+    .step-dot.done { background: var(--cb-success); color: #fff; }
     .step-dot mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .active-label { color: #fff; font-weight: 500; }
 
@@ -267,7 +269,7 @@ import { AuthService } from '../../core/auth.service';
 
     mat-card-subtitle {
       font-size: 13px !important;
-      color: #6b7a8d !important;
+      color: var(--cb-text-muted) !important;
       margin-bottom: 20px !important;
     }
 
@@ -282,14 +284,14 @@ import { AuthService } from '../../core/auth.service';
 
     .nit-numero { flex: 1; }
     .nit-dv { width: 80px; }
-    .nit-sep { font-size: 20px; color: #6b7a8d; margin-top: -20px; }
+    .nit-sep { font-size: 20px; color: var(--cb-text-muted); margin-top: -20px; }
 
     .id-badge {
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 10px 14px;
-      background: #e8f0fe;
+      background: var(--cb-accent-soft);
       border-radius: 8px;
       margin-bottom: 16px;
       color: #1a2332;
@@ -297,17 +299,17 @@ import { AuthService } from '../../core/auth.service';
       font-weight: 500;
     }
 
-    .id-badge mat-icon { color: #3d7ebf; font-size: 18px; width: 18px; height: 18px; }
+    .id-badge mat-icon { color: var(--cb-accent); font-size: 18px; width: 18px; height: 18px; }
 
     .error-message {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
+      color: var(--cb-danger);
       font-size: 13px;
       margin-bottom: 12px;
       padding: 10px 12px;
-      background: #ffeaea;
+      background: var(--cb-danger-faint);
       border-radius: 6px;
     }
 
@@ -322,7 +324,7 @@ import { AuthService } from '../../core/auth.service';
       margin-top: 8px;
     }
 
-    .submit-btn:hover { background: #3d7ebf !important; }
+    .submit-btn:hover { background: var(--cb-accent) !important; }
 
     .btn-row {
       display: flex;
@@ -340,17 +342,17 @@ import { AuthService } from '../../core/auth.service';
       border-radius: 8px !important;
     }
 
-    .submit-btn-sm:hover { background: #3d7ebf !important; }
+    .submit-btn-sm:hover { background: var(--cb-accent) !important; }
 
     .login-link {
       text-align: center;
       font-size: 13px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin: 0;
     }
 
     .link {
-      color: #3d7ebf;
+      color: var(--cb-accent);
       cursor: pointer;
       font-weight: 500;
       text-decoration: none;
@@ -411,7 +413,7 @@ export class RegistroComponent {
   }
 
   verificarEmpresa(): void {
-    if (this.formId.invalid) return;
+    if (this.formId.invalid) { this.formId.markAllAsTouched(); return; }
     this.loading = true;
     this.errorMsg = '';
 
@@ -434,9 +436,9 @@ export class RegistroComponent {
   }
 
   nextStep(): void {
-    if (this.currentStep === 1 && this.formEmpresa.valid) {
-      this.currentStep = 2;
-    }
+    if (this.currentStep !== 1) return;
+    if (this.formEmpresa.invalid) { this.formEmpresa.markAllAsTouched(); return; }
+    this.currentStep = 2;
   }
 
   prevStep(): void {
@@ -445,7 +447,7 @@ export class RegistroComponent {
   }
 
   registrar(): void {
-    if (this.formAdmin.invalid) return;
+    if (this.formAdmin.invalid) { this.formAdmin.markAllAsTouched(); return; }
     this.loading = true;
     this.errorMsg = '';
 
@@ -476,6 +478,13 @@ export class RegistroComponent {
   irLogin(): void {
     this.router.navigate(['/login']);
   }
+
+  /** Muestra el error "no coinciden" bajo el campo de confirmación (el validador es del grupo). */
+  matcherConfirmacion: ErrorStateMatcher = {
+    isErrorState: (control, form) =>
+      !!control && (control.invalid || !!form?.form?.hasError('passwordMismatch'))
+        && (control.touched || !!form?.submitted)
+  };
 
   private passwordMatch(control: AbstractControl) {
     const pwd = control.get('passwordAdmin')?.value;

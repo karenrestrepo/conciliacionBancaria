@@ -48,6 +48,13 @@ public class MovimientoRepositoryAdapter implements MovimientoRepositoryPort {
     }
 
     @Override
+    public List<Movimiento> buscarTodosBancariosPorConciliacion(Long idConciliacion) {
+        return bancarioRepo.findByIdConciliacion(idConciliacion).stream()
+                .map(MovimientoMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<Movimiento> buscarContablesPorConciliacion(Long idConciliacion) {
         return contableRepo.findByIdConciliacion(idConciliacion).stream()
                 .filter(e -> e.getEstadoConciliacion() != com.conciliacion.bancaria.shared.EstadoMovimiento.CONCILIADO)
@@ -70,6 +77,11 @@ public class MovimientoRepositoryAdapter implements MovimientoRepositoryPort {
     @Override
     public java.math.BigDecimal sumAgrupadosPorTipo(Long idConciliacion, String tipo) {
         return bancarioRepo.sumAgrupadosPorTipo(idConciliacion, tipo);
+    }
+
+    @Override
+    public java.math.BigDecimal sumSinteticosCruzadosPorTipo(Long idConciliacion, String tipo) {
+        return bancarioRepo.sumSinteticosCruzadosPorTipo(idConciliacion, tipo);
     }
 
     @Override

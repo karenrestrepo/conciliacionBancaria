@@ -78,6 +78,15 @@ public class LoggingAdapter implements EventLogPort {
     }
 
     @Override
+    public void annulConciliacion(Long idConciliacion, Long idUsuario, String estadoAnterior, String motivo) {
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("idUsuario", idUsuario);
+        datos.put("estadoAnterior", estadoAnterior);
+        datos.put("motivo", motivo);
+        log("ANNUL_CONCILIACION", idConciliacion, datos);
+    }
+
+    @Override
     public void integrationError(Long idConciliacion, String error) {
         log("INTEGRATION_ERROR", idConciliacion, Map.of(
                 "error", error

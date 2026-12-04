@@ -22,7 +22,7 @@ public class GastoBancarioController {
     private final GastoBancarioUseCase gastoBancarioUseCase;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_VER_MOVIMIENTOS','PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<List<GastoBancarioResponse>>> listar(
             @PathVariable Long idCuenta) {
         List<GastoBancarioResponse> lista = gastoBancarioUseCase.listar(idCuenta)
@@ -31,7 +31,7 @@ public class GastoBancarioController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<GastoBancarioResponse>> agregar(
             @PathVariable Long idCuenta,
             @Valid @RequestBody GastoBancarioRequest request) {
@@ -41,7 +41,7 @@ public class GastoBancarioController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<Void>> eliminar(
             @PathVariable Long idCuenta,
             @PathVariable Long id) {

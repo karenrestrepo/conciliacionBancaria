@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatStepperModule } from '@angular/material/stepper';
@@ -16,6 +17,8 @@ import { ApiService } from '../../core/api.service';
 import { Banco, Cuenta, Conciliacion, ConfiguracionExtracto, ResumenCargaAuxiliar } from '../../core/models';
 import { interval, Subscription } from 'rxjs';
 import { switchMap, takeWhile } from 'rxjs/operators';
+import { LecturaIaComponent } from './lectura-ia.component';
+import { LecturaAuxiliarIaComponent } from './lectura-auxiliar-ia.component';
 
 interface GrupoTarjetas {
   idRepresentante: number;
@@ -25,17 +28,17 @@ interface GrupoTarjetas {
 @Component({
   selector: 'app-nueva-conciliacion',
   standalone: true,
-  imports: [
+  imports: [AyudaComponent, AyudaDetalleDirective, 
     CommonModule, RouterModule, ReactiveFormsModule, MatCardModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule,
     MatProgressBarModule, MatProgressSpinnerModule, MatStepperModule,
-    MatDividerModule
+    MatDividerModule, LecturaIaComponent, LecturaAuxiliarIaComponent
   ],
   template: `
     <div class="page-container">
       <div class="page-header">
         <div>
-          <h1 class="page-title">{{ conciliacion ? 'Cargar Archivos' : 'Nueva Conciliación' }}</h1>
+          <h1 class="page-title">{{ conciliacion ? 'Cargar Archivos' : 'Nueva conciliación' }}</h1>
           <p class="page-subtitle">Complete los pasos para iniciar el proceso de conciliación</p>
         </div>
         <button mat-button routerLink="/conciliaciones" class="back-btn">
@@ -101,19 +104,18 @@ interface GrupoTarjetas {
                 </mat-form-field>
 
                 <!-- Aviso tarjetas conjuntas seleccionadas -->
-                <div class="tc-aviso" *ngIf="esTarjetasConjuntasSeleccionado()">
-                  <mat-icon>info_outline</mat-icon>
-                  <span>
-                    Se creará una conciliación para las {{ grupoTarjetas?.cuentas?.length }} tarjetas de crédito del banco.
-                    Podrá subir un extracto por cada tarjeta.
-                  </span>
-                </div>
+                <app-ayuda *ngIf="esTarjetasConjuntasSeleccionado()">
+                  Se creará una conciliación para las {{ grupoTarjetas?.cuentas?.length }} tarjetas del banco; podrá subir un extracto por cada una.
+                </app-ayuda>
 
                 <mat-form-field appearance="outline" class="periodo-field">
                   <mat-label>Período</mat-label>
-                  <input matInput formControlName="periodo"
-                         placeholder="2024-01" [disabled]="!!conciliacion">
-                  <mat-hint>Ejemplo: 2024-01 para enero de 2024</mat-hint>
+                  <input matInput formControlName="periodo" inputmode="numeric" maxlength="7"
+                         autocomplete="off" (input)="formatearPeriodo($event)"
+                         [disabled]="!!conciliacion">
+                  <mat-error *ngIf="periodoForm.get('periodo')?.hasError('required')">
+                    Ingrese el período (AAAA-MM)
+                  </mat-error>
                   <mat-error *ngIf="periodoForm.get('periodo')?.hasError('pattern')">
                     Formato inválido. Use YYYY-MM
                   </mat-error>
@@ -131,7 +133,7 @@ interface GrupoTarjetas {
 
                 <div class="step-actions">
                   <button mat-flat-button class="primary-btn" type="submit"
-                          [disabled]="periodoForm.invalid || loadingPeriodo || !!conciliacion">
+                          [disabled]="loadingPeriodo || !!conciliacion">
                     <mat-spinner diameter="18" *ngIf="loadingPeriodo"></mat-spinner>
                     <span *ngIf="!loadingPeriodo">Crear Conciliación</span>
                   </button>
@@ -154,58 +156,66 @@ interface GrupoTarjetas {
                 {{ conciliacion?.auxiliarConjunto ? 'Agregar extractos bancarios' : 'Cargar extracto bancario' }}
               </mat-card-title>
               <mat-card-subtitle>
-                {{ configuracionExtracto
+                {{ modoExtracto === 'archivo' && configuracionExtracto
                     ? 'Configuración: ' + configuracionExtracto.nombre + ' — ' + configuracionExtracto.tipoArchivo
                     : 'Archivo con los movimientos del banco' }}
               </mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
-              <!-- Aviso tarjeta de crédito con auxiliar conjunto -->
-              <div class="csv-format-info" *ngIf="conciliacion?.auxiliarConjunto">
-                <mat-icon>credit_card</mat-icon>
-                <span>
-                  Esta cuenta tiene <strong>auxiliar conjunto</strong>. Puede subir múltiples extractos
-                  (uno por tarjeta). Cada extracto se agrega sin borrar los anteriores.
-                </span>
+              <div class="modo-extracto">
+                <button mat-stroked-button type="button" [class.activo]="modoExtracto === 'ia'"
+                        (click)="modoExtracto = 'ia'" [disabled]="motorOcupado || !conciliacion">
+                  <mat-icon>auto_awesome</mat-icon> Subir archivo (sin configurar)
+                </button>
+                <button mat-stroked-button type="button" [class.activo]="modoExtracto === 'archivo'"
+                        (click)="modoExtracto = 'archivo'" [disabled]="motorOcupado">
+                  <mat-icon>upload_file</mat-icon> Archivo con configuración
+                </button>
               </div>
 
-              <!-- Con configuración XLSX/XLS -->
-              <div class="csv-format-info" *ngIf="configuracionExtracto">
-                <mat-icon>check_circle</mat-icon>
-                <span>
-                  Se usará la configuración <strong>{{ configuracionExtracto.nombre }}</strong>
-                  para parsear el archivo <strong>{{ configuracionExtracto.tipoArchivo }}</strong>.
-                </span>
-              </div>
-              <!-- Sin configuración: formato CSV estándar -->
-              <div class="csv-format-info csv-format-warn" *ngIf="!configuracionExtracto && conciliacion">
-                <mat-icon>warning_amber</mat-icon>
-                <span>
-                  No se encontró configuración de extracto para este banco.
-                  Se esperará un CSV con columnas: <strong>fecha, descripcion, monto, tipo_movimiento</strong>.
-                </span>
-              </div>
-              <div class="csv-format-info" *ngIf="!conciliacion">
-                <mat-icon>info_outline</mat-icon>
-                <span>Columnas requeridas (CSV): <strong>fecha, descripcion, monto, tipo_movimiento</strong></span>
-              </div>
+              <app-lectura-ia *ngIf="modoExtracto === 'ia' && conciliacion"
+                  [idConciliacion]="conciliacion.id"
+                  [acumula]="!!conciliacion.auxiliarConjunto"
+                  [bloqueado]="motorOcupado || loadingExtracto || (extractoCargado && !conciliacion.auxiliarConjunto)"
+                  (aprobado)="onLecturaIaAprobada($event)">
+              </app-lectura-ia>
 
-              <div class="upload-area" (click)="extractoInput.click()"
-                   [class.has-file]="extractoFile || extractoFilesPendientes.length > 0">
-                <mat-icon>{{ (extractoFile || extractoFilesPendientes.length > 0) ? 'description' : 'upload_file' }}</mat-icon>
-                <span *ngIf="!extractoFile && extractoFilesPendientes.length === 0">
-                  Haga clic para seleccionar
-                  {{ configuracionExtracto ? 'el archivo ' + configuracionExtracto.tipoArchivo : 'el archivo CSV' }}
-                  <ng-container *ngIf="conciliacion?.auxiliarConjunto"> (puede seleccionar varios)</ng-container>
-                </span>
-                <span *ngIf="extractoFile && !conciliacion?.auxiliarConjunto">{{ extractoFile.name }}</span>
-                <span *ngIf="conciliacion?.auxiliarConjunto && extractoFilesPendientes.length > 0">
-                  {{ extractoFilesPendientes.length }} archivo(s) seleccionado(s)
-                </span>
-              </div>
-              <input #extractoInput type="file" [attr.accept]="acceptExtracto"
-                     [attr.multiple]="conciliacion?.auxiliarConjunto ? true : null"
-                     (change)="onExtractoSelected($event, extractoInput)" hidden>
+              <ng-container *ngIf="modoExtracto === 'archivo'">
+                <!-- Aviso tarjeta de crédito con auxiliar conjunto -->
+                <app-ayuda *ngIf="conciliacion?.auxiliarConjunto">
+                  <strong>Auxiliar conjunto:</strong> suba un extracto por tarjeta; cada uno se suma a los anteriores.
+                </app-ayuda>
+
+                <!-- Con configuración XLSX/XLS -->
+                <app-ayuda *ngIf="configuracionExtracto">
+                  Se usará la configuración <strong>{{ configuracionExtracto.nombre }}</strong> ({{ configuracionExtracto.tipoArchivo }}).
+                </app-ayuda>
+                <!-- Sin configuración: formato CSV estándar -->
+                <app-ayuda tipo="aviso" *ngIf="!configuracionExtracto && conciliacion">
+                  Este banco no tiene configuración de extracto: se espera un CSV estándar.
+                  <span ayudaDetalle>Columnas: <strong>fecha, descripcion, monto, tipo_movimiento</strong>.</span>
+                </app-ayuda>
+                <app-ayuda *ngIf="!conciliacion">
+                  Columnas requeridas (CSV): <strong>fecha, descripcion, monto, tipo_movimiento</strong>
+                </app-ayuda>
+
+                <div class="upload-area" (click)="extractoInput.click()"
+                     [class.has-file]="extractoFile || extractoFilesPendientes.length > 0">
+                  <mat-icon>{{ (extractoFile || extractoFilesPendientes.length > 0) ? 'description' : 'upload_file' }}</mat-icon>
+                  <span *ngIf="!extractoFile && extractoFilesPendientes.length === 0">
+                    Haga clic para seleccionar
+                    {{ configuracionExtracto ? 'el archivo ' + configuracionExtracto.tipoArchivo : 'el archivo CSV' }}
+                    <ng-container *ngIf="conciliacion?.auxiliarConjunto"> (puede seleccionar varios)</ng-container>
+                  </span>
+                  <span *ngIf="extractoFile && !conciliacion?.auxiliarConjunto">{{ extractoFile.name }}</span>
+                  <span *ngIf="conciliacion?.auxiliarConjunto && extractoFilesPendientes.length > 0">
+                    {{ extractoFilesPendientes.length }} archivo(s) seleccionado(s)
+                  </span>
+                </div>
+                <input #extractoInput type="file" [attr.accept]="acceptExtracto"
+                       [attr.multiple]="conciliacion?.auxiliarConjunto ? true : null"
+                       (change)="onExtractoSelected($event, extractoInput)" hidden>
+              </ng-container>
 
               <div class="job-progress" *ngIf="jobProgreso > 0 || jobEstado === 'IN_PROGRESS'">
                 <div class="job-header">
@@ -236,6 +246,7 @@ interface GrupoTarjetas {
 
               <div class="step-actions">
                 <button mat-flat-button class="primary-btn"
+                        *ngIf="modoExtracto === 'archivo'"
                         (click)="cargarExtracto()"
                         [disabled]="(conciliacion?.auxiliarConjunto ? extractoFilesPendientes.length === 0 : !extractoFile) || loadingExtracto || (extractoCargado && !conciliacion?.auxiliarConjunto)">
                   <mat-spinner diameter="18" *ngIf="loadingExtracto"></mat-spinner>
@@ -260,16 +271,31 @@ interface GrupoTarjetas {
           <mat-card class="step-card">
             <mat-card-header>
               <mat-card-title>Cargar libro auxiliar contable</mat-card-title>
-              <mat-card-subtitle>Archivo CSV estándar o exportación SIESA (.xls/.xlsx)</mat-card-subtitle>
+              <mat-card-subtitle>Archivo con los movimientos contables de la cuenta</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
-              <div class="csv-format-info">
-                <mat-icon>info_outline</mat-icon>
-                <span>
-                  <strong>CSV estándar:</strong> columnas fecha, descripcion, monto, tipo_movimiento &nbsp;|&nbsp;
-                  <strong>SIESA XLS:</strong> archivo exportado directamente desde SIESA (auxiliar de movimientos)
-                </span>
+              <div class="modo-extracto">
+                <button mat-stroked-button type="button" [class.activo]="modoAuxiliar === 'ia'"
+                        (click)="modoAuxiliar = 'ia'" [disabled]="loadingAuxiliar || !conciliacion">
+                  <mat-icon>auto_awesome</mat-icon> Subir archivo (sin configurar)
+                </button>
+                <button mat-stroked-button type="button" [class.activo]="modoAuxiliar === 'archivo'"
+                        (click)="modoAuxiliar = 'archivo'" [disabled]="loadingAuxiliar">
+                  <mat-icon>upload_file</mat-icon> CSV estándar (respaldo sin IA)
+                </button>
               </div>
+
+              <!-- [hidden] y no *ngIf: cambiar de modo no debe cancelar una lectura en curso -->
+              <app-lectura-auxiliar-ia *ngIf="conciliacion" [hidden]="modoAuxiliar !== 'ia'"
+                  [idConciliacion]="conciliacion.id"
+                  [bloqueado]="loadingAuxiliar || auxiliarCargado"
+                  (cargado)="onAuxiliarCargado($event)">
+              </app-lectura-auxiliar-ia>
+
+              <ng-container *ngIf="modoAuxiliar === 'archivo'">
+              <app-ayuda>
+                <strong>CSV estándar:</strong> columnas fecha, descripcion, monto, tipo_movimiento
+              </app-ayuda>
 
               <div class="upload-area" (click)="auxiliarInput.click()"
                    [class.has-file]="auxiliarFile">
@@ -277,8 +303,9 @@ interface GrupoTarjetas {
                 <span *ngIf="!auxiliarFile">Haga clic para seleccionar el archivo</span>
                 <span *ngIf="auxiliarFile">{{ auxiliarFile.name }}</span>
               </div>
-              <input #auxiliarInput type="file" accept=".csv,.xls,.xlsx"
+              <input #auxiliarInput type="file" accept=".csv"
                      (change)="onAuxiliarSelected($event)" hidden>
+              </ng-container>
 
               <div class="job-progress" *ngIf="auxiliarJobProgreso > 0 || auxiliarJobEstado === 'IN_PROGRESS'">
                 <div class="job-header">
@@ -303,6 +330,7 @@ interface GrupoTarjetas {
 
               <div class="step-actions">
                 <button mat-flat-button class="primary-btn"
+                        *ngIf="modoAuxiliar === 'archivo'"
                         (click)="cargarAuxiliar()"
                         [disabled]="!auxiliarFile || loadingAuxiliar || auxiliarCargado">
                   <mat-spinner diameter="18" *ngIf="loadingAuxiliar"></mat-spinner>
@@ -329,7 +357,7 @@ interface GrupoTarjetas {
                 <h2>Proceso iniciado correctamente</h2>
                 <p>La conciliación del período <strong>{{ conciliacion?.periodo }}</strong>
                    ha sido creada y los archivos han sido cargados.</p>
-                <p>Puede revisar las sugerencias generadas por el motor de conciliación.</p>
+                <p>La conciliación ya está en revisión. Puede ver las sugerencias y los pendientes.</p>
                 <div class="complete-actions">
                   <button mat-flat-button class="primary-btn"
                           [routerLink]="['/sugerencias', conciliacion?.id]">
@@ -348,7 +376,7 @@ interface GrupoTarjetas {
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 900px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;
@@ -358,9 +386,9 @@ interface GrupoTarjetas {
     }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
-    .back-btn { color: #6b7a8d; gap: 4px; }
+    .back-btn { color: var(--cb-text-muted); gap: 4px; }
 
     .stepper { background: transparent !important; }
 
@@ -371,7 +399,7 @@ interface GrupoTarjetas {
     }
 
     mat-card-title { font-size: 16px !important; font-weight: 600 !important; color: #1a2332 !important; }
-    mat-card-subtitle { font-size: 13px !important; color: #6b7a8d !important; }
+    mat-card-subtitle { font-size: 13px !important; color: var(--cb-text-muted) !important; }
 
     .banco-field { width: 260px; margin-top: 16px; }
     .cuenta-field { width: 340px; margin-top: 16px; }
@@ -381,34 +409,37 @@ interface GrupoTarjetas {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #f0f7ff;
-      border: 1px solid #bfdbfe;
+      background: var(--cb-accent-faint);
+      border: 1px solid var(--cb-accent-line);
       border-radius: 8px;
       padding: 12px 16px;
       margin: 16px 0;
       font-size: 13px;
-      color: #1e40af;
+      color: var(--cb-accent-strong);
     }
 
-    .csv-format-info mat-icon { font-size: 18px; color: #3d7ebf; }
-    .csv-format-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-    .csv-format-warn mat-icon { color: #d97706; }
+    .csv-format-info mat-icon { font-size: 18px; color: var(--cb-accent); }
+    .csv-format-warn { background: var(--cb-warning-faint); border-color: var(--cb-warning-line); color: var(--cb-warning-text); }
+    .csv-format-warn mat-icon { color: var(--cb-warning); }
+
+    .modo-extracto { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .modo-extracto .activo { background: var(--cb-accent-faint); border-color: var(--cb-accent); color: var(--cb-accent-strong); }
 
     .tc-aviso {
       display: flex; align-items: flex-start; gap: 8px;
-      background: #fce7f3; border: 1px solid #fbcfe8;
+      background: var(--cb-neutral-soft); border: 1px solid var(--cb-border);
       border-radius: 8px; padding: 10px 14px;
-      font-size: 13px; color: #9d174d; margin-top: 8px;
+      font-size: 13px; color: var(--cb-text-strong); margin-top: 8px;
     }
-    .tc-aviso mat-icon { font-size: 18px; color: #be185d; flex-shrink: 0; }
+    .tc-aviso mat-icon { font-size: 18px; color: var(--cb-text-strong); flex-shrink: 0; }
 
     .opcion-tc-inner {
       display: flex; align-items: center; gap: 8px;
     }
-    .tc-icon { font-size: 18px; color: #9d174d; }
+    .tc-icon { font-size: 18px; color: var(--cb-text-strong); }
     .tc-count {
-      margin-left: 6px; font-size: 11px; color: #9d174d;
-      background: #fce7f3; padding: 1px 6px; border-radius: 10px;
+      margin-left: 6px; font-size: 12px; color: var(--cb-text-strong);
+      background: var(--cb-neutral-soft); padding: 1px 6px; border-radius: 10px;
     }
 
     .upload-area {
@@ -418,16 +449,16 @@ interface GrupoTarjetas {
       text-align: center;
       cursor: pointer;
       transition: all 0.2s;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin: 8px 0 16px;
     }
 
-    .upload-area:hover { border-color: #3d7ebf; background: #f0f7ff; color: #3d7ebf; }
+    .upload-area:hover { border-color: var(--cb-accent); background: var(--cb-accent-faint); color: var(--cb-accent); }
 
     .upload-area.has-file {
-      border-color: #22c55e;
-      background: #f0fdf4;
-      color: #166534;
+      border-color: var(--cb-success);
+      background: var(--cb-success-faint);
+      color: var(--cb-success-text);
     }
 
     .upload-area mat-icon { display: block; font-size: 36px; width: 36px; height: 36px; margin: 0 auto 8px; }
@@ -438,7 +469,7 @@ interface GrupoTarjetas {
       display: flex;
       justify-content: space-between;
       font-size: 13px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin-bottom: 8px;
     }
 
@@ -448,18 +479,18 @@ interface GrupoTarjetas {
       margin-top: 6px;
     }
 
-    .job-pending { color: #6b7a8d; }
-    .job-progress-status { color: #3d7ebf; }
-    .job-completed { color: #22c55e; }
-    .job-failed { color: #e53935; }
+    .job-pending { color: var(--cb-text-muted); }
+    .job-progress-status { color: var(--cb-accent); }
+    .job-completed { color: var(--cb-success); }
+    .job-failed { color: var(--cb-danger); }
 
     .success-info {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #166534;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
+      color: var(--cb-success-text);
+      background: var(--cb-success-faint);
+      border: 1px solid var(--cb-success-line);
       border-radius: 8px;
       padding: 12px 16px;
       font-size: 14px;
@@ -470,9 +501,9 @@ interface GrupoTarjetas {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 12px 16px;
       font-size: 14px;
@@ -495,7 +526,7 @@ interface GrupoTarjetas {
     }
 
     .next-btn {
-      background: #3d7ebf !important;
+      background: var(--cb-accent) !important;
       color: #fff !important;
       border-radius: 8px !important;
       height: 42px;
@@ -517,11 +548,11 @@ interface GrupoTarjetas {
       font-size: 64px;
       width: 64px;
       height: 64px;
-      color: #22c55e;
+      color: var(--cb-success);
     }
 
     .complete-state h2 { font-size: 22px; color: #1a2332; margin: 16px 0 8px; }
-    .complete-state p { color: #6b7a8d; font-size: 15px; margin: 0 0 8px; }
+    .complete-state p { color: var(--cb-text-muted); font-size: 15px; margin: 0 0 8px; }
 
     .complete-actions {
       display: flex;
@@ -533,6 +564,18 @@ interface GrupoTarjetas {
 })
 export class NuevaConciliacionComponent implements OnInit, OnDestroy {
   periodoForm: FormGroup;
+
+  /** Solo dígitos; el guion se pone solo después del año (YYYY-MM). */
+  formatearPeriodo(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const digitos = campo.value.replace(/\D/g, '').slice(0, 6);
+    const borrando = (evento as InputEvent).inputType?.startsWith('delete');
+    const texto = digitos.length > 4
+      ? `${digitos.slice(0, 4)}-${digitos.slice(4)}`
+      : digitos.length === 4 && !borrando ? `${digitos}-` : digitos;
+    campo.value = texto;
+    this.periodoForm.get('periodo')?.setValue(texto);
+  }
   conciliacion: Conciliacion | null = null;
   bancos: Banco[] = [];
   cuentas: Cuenta[] = [];
@@ -554,6 +597,9 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
   errorAuxiliar = '';
   jobProgreso = 0;
   jobEstado = '';
+  modoExtracto: 'archivo' | 'ia' = 'ia';
+  motorOcupado = false;
+  modoAuxiliar: 'archivo' | 'ia' = 'ia';
   private pollSub?: Subscription;
   auxiliarJobProgreso = 0;
   auxiliarJobEstado = '';
@@ -592,6 +638,9 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
       this.api.obtenerConciliacion(+id).subscribe({
         next: res => {
           this.conciliacion = res.data;
+          // Al volver a una conciliación ya iniciada se retoma donde quedó, sin pedir de nuevo lo que ya está.
+          this.extractoCargado = !!res.data.extractoCargado;
+          this.auxiliarCargado = !!res.data.auxiliarCargado;
           if (res.data.idBanco) {
             this.cargarConfiguracionExtracto(res.data.idBanco, res.data.idCuenta);
           }
@@ -650,7 +699,7 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
   }
 
   crearConciliacion(): void {
-    if (this.periodoForm.invalid) return;
+    if (this.periodoForm.invalid) { this.periodoForm.markAllAsTouched(); return; }
     this.loadingPeriodo = true;
     this.errorPeriodo = '';
     const { periodo, idCuenta } = this.periodoForm.value;
@@ -726,8 +775,18 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** El usuario aprobó una lectura con IA: el backend ya la guardó y lanzó el motor. */
+  onLecturaIaAprobada(jobId: string): void {
+    this.errorExtracto = '';
+    this.extractoFilesPendientes = [];
+    this.jobProgreso = 0;
+    this.iniciarPolling(jobId);
+  }
+
   iniciarPolling(jobId: string): void {
     this.jobEstado = 'PENDING';
+    this.motorOcupado = true;
+    this.pollSub?.unsubscribe();
     this.pollSub = interval(2000).pipe(
       switchMap(() => this.api.jobStatus(jobId)),
       takeWhile(res => res.data.estado !== 'COMPLETED' && res.data.estado !== 'FAILED', true)
@@ -736,6 +795,7 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
         this.jobProgreso = res.data.progreso;
         this.jobEstado = res.data.estado;
         if (res.data.estado === 'COMPLETED') {
+          this.motorOcupado = false;
           this.extractoCargado = true;
           this.extractosAgregados++;
           this.pollSub?.unsubscribe();
@@ -751,9 +811,14 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
           }
         }
         if (res.data.estado === 'FAILED') {
+          this.motorOcupado = false;
           this.errorExtracto = res.data.mensajeError ?? 'Error en el motor de conciliación';
           this.pollSub?.unsubscribe();
         }
+      },
+      error: () => {
+        this.motorOcupado = false;
+        this.errorExtracto = 'No se pudo consultar el estado del motor';
       }
     });
   }
@@ -763,26 +828,30 @@ export class NuevaConciliacionComponent implements OnInit, OnDestroy {
     this.loadingAuxiliar = true;
     this.errorAuxiliar = '';
     this.api.cargarAuxiliar(this.conciliacion.id, this.auxiliarFile).subscribe({
-      next: res => {
-        this.resumenAuxiliar = res.data;
-        if (res.data.jobId) {
-          // Hay movimientos nuevos: el motor incremental sigue corriendo en segundo plano.
-          // Esperar a que termine (igual que cargarExtracto/iniciarPolling) antes de marcar
-          // el paso como completado — si no, el usuario podría avanzar o revisar sugerencias
-          // mientras el cruce todavía se está calculando.
-          this.iniciarPollingAuxiliar(res.data.jobId);
-        } else {
-          // Sin nuevos contables (solo anulados/revertidos, o recarga sin cambios): no se
-          // disparó ningún job, no hay nada que esperar.
-          this.loadingAuxiliar = false;
-          this.auxiliarCargado = true;
-        }
-      },
+      next: res => this.onAuxiliarCargado(res.data),
       error: err => {
         this.loadingAuxiliar = false;
         this.errorAuxiliar = err.error?.message ?? 'Error al cargar el libro auxiliar';
       }
     });
+  }
+
+  /** El backend ya guardó el auxiliar, por cualquiera de las dos formas de carga. */
+  onAuxiliarCargado(resumen: ResumenCargaAuxiliar): void {
+    this.errorAuxiliar = '';
+    this.resumenAuxiliar = resumen;
+    if (resumen.jobId) {
+      // Hay movimientos nuevos: el motor incremental sigue corriendo en segundo plano. Esperar a
+      // que termine antes de marcar el paso como completado, para que no se revisen sugerencias
+      // mientras el cruce todavía se está calculando.
+      this.loadingAuxiliar = true;
+      this.auxiliarJobProgreso = 0;
+      this.iniciarPollingAuxiliar(resumen.jobId);
+    } else {
+      // Sin nuevos contables (solo anulados o recarga sin cambios): no hay job que esperar.
+      this.loadingAuxiliar = false;
+      this.auxiliarCargado = true;
+    }
   }
 
   iniciarPollingAuxiliar(jobId: string): void {

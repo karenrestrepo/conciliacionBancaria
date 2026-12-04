@@ -20,11 +20,12 @@ import com.conciliacion.bancaria.domain.port.out.MovimientoRepositoryPort;
 import com.conciliacion.bancaria.domain.service.ConciliationEngine;
 import com.conciliacion.bancaria.domain.service.CsvValidatorService;
 import com.conciliacion.bancaria.domain.service.MovimientoReversionService;
-import com.conciliacion.bancaria.domain.service.SiesaXlsParserService;
 import com.conciliacion.bancaria.domain.port.out.SugerenciaRepositoryPort;
 import com.conciliacion.bancaria.domain.port.out.PartidaRepositoryPort;
 import com.conciliacion.bancaria.application.usecase.event.MotorCompletoRequestedEvent;
 import com.conciliacion.bancaria.application.usecase.event.MotorIncrementalRequestedEvent;
+import com.conciliacion.bancaria.shared.EstadoConciliacion;
+import com.conciliacion.bancaria.shared.EstadoSugerencia;
 import com.conciliacion.bancaria.shared.EstadoMovimiento;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +53,6 @@ import java.util.stream.Collectors;
 public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
 
     private final CsvValidatorService csvValidator;
-    private final SiesaXlsParserService siesaParser;
     private final BankStatementParserPort bankStatementParserPort;
     private final ConfiguracionExtractoCodec configuracionExtractoCodec;
     private final ConciliationEngine conciliationEngine;
@@ -110,35 +110,14 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     public String cargarExtractoBancario(Long idConciliacion,
                                          MultipartFile archivo,
                                          String nombreBanco) {
+        exigirModificable(idConciliacion);
         try {
             eventLog.csvUpload(idConciliacion, null, archivo.getOriginalFilename());
             byte[] contenido = archivo.getBytes();
 
             List<Movimiento> bancarios = parsearExtractoBancario(idConciliacion, contenido);
 
-            // Tarjetas de crédito con auxiliar conjunto: múltiples extractos se acumulan.
-            // Cuentas normales: el extracto reemplaza al anterior.
-            boolean esAuxiliarConjunto = conciliacionRepo.esAuxiliarConjunto(idConciliacion);
-            if (!esAuxiliarConjunto) {
-                movimientoRepo.eliminarBancariosNoConciliadosPorConciliacion(idConciliacion);
-                sugerenciaRepo.eliminarPendientesPorConciliacion(idConciliacion);
-                partidaRepo.eliminarPendientesPorConciliacion(idConciliacion);
-            }
-
-            // Agrupar gastos bancarios configurados antes de persistir
-            List<Movimiento> bancariosConAgrupacion =
-                    aplicarAgrupacionGastos(idConciliacion, bancarios);
-
-            movimientoRepo.guardarBancarios(bancariosConAgrupacion, idConciliacion);
-
-            // Lanzar motor asíncrono y retornar job_id (TRD RT-03). Se publica un evento en
-            // vez de llamar self.ejecutarMotorAsync(...) directo -- el listener
-            // (@TransactionalEventListener AFTER_COMMIT) solo lo procesa después de que esta
-            // transacción haga commit, así el motor nunca lee una foto vacía de los
-            // bancarios que se acaban de guardar arriba (ver el comentario de "self").
-            String jobId = jobRepo.crearJob(idConciliacion);
-            eventPublisher.publishEvent(new MotorCompletoRequestedEvent(idConciliacion, jobId));
-            return jobId;
+            return guardarBancariosYLanzarMotor(idConciliacion, bancarios);
 
         } catch (CsvValidationException e) {
             eventLog.csvValidationFailed(idConciliacion, e.getMessage());
@@ -148,6 +127,81 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             throw new CsvValidationException("Error procesando el archivo: "
                     + e.getMessage());
         }
+    }
+
+    @Override
+    @Transactional
+    public String confirmarExtractoLeido(Long idConciliacion, List<Movimiento> bancarios) {
+        exigirModificable(idConciliacion);
+        eventLog.csvUpload(idConciliacion, null, "extracto-leido-con-ia");
+        return guardarBancariosYLanzarMotor(idConciliacion, bancarios);
+    }
+
+    /** Persistencia común a todas las formas de cargar un extracto. Corre en la transacción del llamador. */
+    private String guardarBancariosYLanzarMotor(Long idConciliacion, List<Movimiento> bancarios) {
+        // Tarjetas de crédito con auxiliar conjunto: múltiples extractos se acumulan.
+        // Cuentas normales: el extracto reemplaza al anterior.
+        boolean esAuxiliarConjunto = conciliacionRepo.esAuxiliarConjunto(idConciliacion);
+        if (!esAuxiliarConjunto) {
+            exigirExtractoReemplazable(idConciliacion);
+            // Primero lo que referencia a los movimientos, después los movimientos
+            sugerenciaRepo.eliminarPendientesPorConciliacion(idConciliacion);
+            partidaRepo.eliminarPendientesPorConciliacion(idConciliacion);
+            movimientoRepo.eliminarBancariosNoConciliadosPorConciliacion(idConciliacion);
+        }
+
+        // Agrupar gastos bancarios configurados antes de persistir
+        List<Movimiento> bancariosConAgrupacion =
+                aplicarAgrupacionGastos(idConciliacion, bancarios);
+
+        movimientoRepo.guardarBancarios(bancariosConAgrupacion, idConciliacion);
+
+        // Lanzar motor asíncrono y retornar job_id (TRD RT-03). Se publica un evento en
+        // vez de llamar self.ejecutarMotorAsync(...) directo -- el listener
+        // (@TransactionalEventListener AFTER_COMMIT) solo lo procesa después de que esta
+        // transacción haga commit, así el motor nunca lee una foto vacía de los
+        // bancarios que se acaban de guardar arriba (ver el comentario de "self").
+        String jobId = jobRepo.crearJob(idConciliacion);
+        eventPublisher.publishEvent(new MotorCompletoRequestedEvent(idConciliacion, jobId));
+        return jobId;
+    }
+
+    /**
+     * Reemplazar el extracto borra lo pendiente y vuelve a guardar todo el archivo. Si ya hay
+     * cruces o decisiones, los movimientos resueltos quedarían duplicados, así que se rechaza.
+     */
+    private void exigirExtractoReemplazable(Long idConciliacion) {
+        boolean hayTrabajo =
+                movimientoRepo.buscarTodosBancariosPorConciliacion(idConciliacion).stream()
+                        .anyMatch(m -> m.getEstado() == EstadoMovimiento.CONCILIADO)
+                || sugerenciaRepo.buscarPorConciliacion(idConciliacion).stream()
+                        .anyMatch(s -> s.getEstado() != EstadoSugerencia.PENDIENTE_REVISION)
+                || partidaRepo.buscarPorConciliacion(idConciliacion).stream()
+                        .anyMatch(p -> !"PENDIENTE".equals(p.getEstado()));
+        if (hayTrabajo) {
+            throw new CsvValidationException("No se puede reemplazar el extracto porque ya hay cruces o "
+                    + "decisiones sobre sus movimientos. Si el archivo cargado no era el correcto, "
+                    + "anule la conciliación y cree una nueva");
+        }
+    }
+
+    private void exigirModificable(Long idConciliacion) {
+        conciliacionRepo.buscarPorId(idConciliacion).ifPresent(Conciliacion::exigirModificable);
+    }
+
+    /**
+     * Con ambos archivos cargados y analizados, la conciliación pasa sola a revisión. Se llama al
+     * terminar cualquiera de los dos motores, porque el orden de carga puede ser cualquiera.
+     */
+    private void pasarARevisionSiEstaCompleta(Long idConciliacion) {
+        conciliacionRepo.buscarPorId(idConciliacion)
+                .filter(c -> c.getEstado() == EstadoConciliacion.BORRADOR)
+                .filter(c -> !movimientoRepo.buscarTodosBancariosPorConciliacion(idConciliacion).isEmpty())
+                .filter(c -> !movimientoRepo.buscarTodosContablesPorConciliacion(idConciliacion).isEmpty())
+                .ifPresent(c -> {
+                    conciliacionRepo.guardar(c.pasarAEnRevision());
+                    eventLog.openReview(idConciliacion);
+                });
     }
 
     /**
@@ -198,13 +252,15 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     @Override
     @Transactional
     public ResumenCargaAuxiliar cargarLibroAuxiliar(Long idConciliacion, MultipartFile archivo) {
+        exigirModificable(idConciliacion);
         try {
             eventLog.csvUpload(idConciliacion, null, archivo.getOriginalFilename());
-            byte[] contenido = archivo.getBytes();
+            if (!esArchivoCsv(archivo.getOriginalFilename())) {
+                throw new CsvValidationException("Esta forma de carga solo acepta el CSV estándar. "
+                        + "Para otros formatos use la carga sin configurar");
+            }
 
-            List<Movimiento> delArchivo = esArchivoXls(archivo.getOriginalFilename())
-                    ? siesaParser.parsear(contenido)
-                    : csvValidator.parsear(contenido, MAPEO_ESTANDAR);
+            List<Movimiento> delArchivo = csvValidator.parsear(archivo.getBytes(), MAPEO_ESTANDAR);
 
             return procesarRecargaAuxiliar(idConciliacion, delArchivo);
         } catch (CsvValidationException e) {
@@ -215,6 +271,14 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             throw new CsvValidationException("Error procesando el archivo: "
                     + e.getMessage());
         }
+    }
+
+    @Override
+    @Transactional
+    public ResumenCargaAuxiliar cargarAuxiliarLeido(Long idConciliacion, List<Movimiento> contables) {
+        exigirModificable(idConciliacion);
+        eventLog.csvUpload(idConciliacion, null, "auxiliar-leido-con-ia");
+        return procesarRecargaAuxiliar(idConciliacion, contables);
     }
 
     /**
@@ -390,13 +454,13 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
 
     /**
      * Identidad de un movimiento contable entre recargas del auxiliar. Cuando el archivo
-     * trae número de comprobante (ej. auxiliar SIESA, columna "Documento") se usa junto
+     * trae número de comprobante se usa junto
      * con monto y tipo — nunca el comprobante solo. Un mismo número de comprobante puede
      * reaparecer en una recarga real con un monto distinto (anulación + reingreso por otro
-     * valor, reutilizando el mismo Documento en SIESA); si la huella ignorara el monto, ese
+     * valor, reutilizando el mismo número); si la huella ignorara el monto, ese
      * caso colapsaría con el registro viejo en el diff por multiconjunto y la reversión
      * nunca se dispararía (bug real encontrado en producción). El monto de
-     * {@link SiesaXlsParserService} siempre es positivo — la dirección va en {@code tipo},
+     * un movimiento siempre es positivo — la dirección va en {@code tipo},
      * no en el signo — así que no hace falta un monto con signo aparte, basta con incluir
      * ambos. El caso feliz (mismo comprobante + mismo monto + mismo tipo en una
      * re-exportación sin cambios) sigue tratándose como "ya existe", no como nuevo.
@@ -486,6 +550,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
     @Override
     @Transactional
     public String reprocesarMotor(Long idConciliacion) {
+        exigirModificable(idConciliacion);
         limpiarContablesDuplicados(idConciliacion);
         sugerenciaRepo.eliminarPendientesPorConciliacion(idConciliacion);
         partidaRepo.eliminarPendientesPorConciliacion(idConciliacion);
@@ -549,10 +614,8 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
                 .forEach(id -> partidaRepo.eliminarPendientePorMovimiento(id, "CONTABLE"));
     }
 
-    private boolean esArchivoXls(String nombre) {
-        if (nombre == null) return false;
-        String lower = nombre.toLowerCase();
-        return lower.endsWith(".xls") || lower.endsWith(".xlsx");
+    private boolean esArchivoCsv(String nombre) {
+        return nombre != null && nombre.toLowerCase().endsWith(".csv");
     }
 
     /**
@@ -706,6 +769,7 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             if (bancariosLibres.isEmpty()) {
                 // Sin bancarios libres: los nuevos contables van directo a partidas
                 self.persistirSoloContablesIncremental(idConciliacion, nuevosContables);
+                pasarARevisionSiEstaCompleta(idConciliacion);
                 jobRepo.completar(jobId);
                 return;
             }
@@ -721,7 +785,8 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             long duracion = System.currentTimeMillis() - inicio;
             eventLog.engineCompleted(idConciliacion, duracion,
                     bancariosLibres.size() + nuevosContables.size());
-
+            // Antes de completar el job: la pantalla consulta el estado apenas lo ve terminado
+            pasarARevisionSiEstaCompleta(idConciliacion);
             jobRepo.completar(jobId);
         } catch (Exception e) {
             log.error("Error en motor incremental job={}: {}", jobId, e.getMessage());
@@ -759,22 +824,8 @@ public class CargaCsvUseCaseImpl implements CargaCsvUseCase {
             long duracion = System.currentTimeMillis() - inicio;
             eventLog.engineCompleted(idConciliacion, duracion,
                     bancarios.size() + contables.size());
-
+            pasarARevisionSiEstaCompleta(idConciliacion);
             jobRepo.completar(jobId);
-
-            // Si ambos archivos están cargados y la conciliación sigue en BORRADOR,
-            // avanzar automáticamente a EN_REVISION.
-            if (!bancarios.isEmpty() && !contables.isEmpty()) {
-                conciliacionRepo.buscarPorId(idConciliacion).ifPresent(c -> {
-                    try {
-                        conciliacionRepo.guardar(c.pasarAEnRevision());
-                        log.info("Conciliación {} avanzada a EN_REVISION automáticamente", idConciliacion);
-                    } catch (Exception ex) {
-                        log.debug("Conciliación {} ya no está en BORRADOR ({})", idConciliacion, ex.getMessage());
-                    }
-                });
-            }
-
         } catch (Exception e) {
             log.error("Error en motor de conciliación job={}: {}", jobId, e.getMessage());
             eventLog.integrationError(idConciliacion, e.getMessage());

@@ -28,7 +28,7 @@ public interface MovimientoBancarioJpaRepository
 
     List<MovimientoBancarioEntity> findByIdIn(List<Long> ids);
 
-    @Query("SELECT COUNT(m) FROM MovimientoBancarioEntity m JOIN ConciliacionEntity c ON c.id = m.idConciliacion WHERE c.empresaId = :empresaId")
+    @Query("SELECT COUNT(m) FROM MovimientoBancarioEntity m JOIN ConciliacionEntity c ON c.id = m.idConciliacion WHERE (c.empresaId = :empresaId OR (c.empresaId IS NULL AND :empresaId IS NULL)) AND c.estado <> com.conciliacion.bancaria.shared.EstadoConciliacion.ANULADA")
     long countByEmpresaId(@Param("empresaId") Long empresaId);
 
     @Query("SELECT m FROM MovimientoBancarioEntity m WHERE m.idConciliacion = :idConciliacion AND m.estadoConciliacion = 'AGRUPADO' ORDER BY m.descripcion, m.fecha")
@@ -45,6 +45,10 @@ public interface MovimientoBancarioJpaRepository
     @Query("SELECT COALESCE(SUM(m.monto), 0) FROM MovimientoBancarioEntity m WHERE m.idConciliacion = :idConciliacion AND m.estadoConciliacion = 'AGRUPADO' AND m.descripcion <> 'GASTOS BANCARIOS AGRUPADOS' AND m.tipo = :tipo")
     java.math.BigDecimal sumAgrupadosPorTipo(@Param("idConciliacion") Long idConciliacion,
                                              @Param("tipo") String tipo);
+
+    @Query("SELECT COALESCE(SUM(m.monto), 0) FROM MovimientoBancarioEntity m WHERE m.idConciliacion = :idConciliacion AND m.descripcion = 'GASTOS BANCARIOS AGRUPADOS' AND m.tipo = :tipo AND m.estadoConciliacion IN ('CONCILIADO', 'SUGERIDO')")
+    java.math.BigDecimal sumSinteticosCruzadosPorTipo(@Param("idConciliacion") Long idConciliacion,
+                                                      @Param("tipo") String tipo);
 
     @Modifying
     @Query("UPDATE MovimientoBancarioEntity m SET m.monto = :monto WHERE m.idConciliacion = :idConciliacion AND m.descripcion = 'GASTOS BANCARIOS AGRUPADOS' AND m.tipo = :tipo AND m.estadoConciliacion = 'PENDIENTE'")

@@ -58,9 +58,9 @@ function formatearFecha(fecha: string | null): string {
  * El separador de miles vía toLocaleString sí es estable para es-CO.
  */
 function formatearValor(monto: number | null, tipo: string | null): string {
-  const valor = Math.round(Math.abs(monto ?? 0));
+  const valor = Math.abs(monto ?? 0);
   const signo = tipo === 'DEBITO' ? '-' : '+';
-  return `${signo}$${valor.toLocaleString('es-CO')}`;
+  return `${signo}$${valor.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /**

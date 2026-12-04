@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormGroupDirective, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmarService } from '../../shared/confirmar.service';
 import { Banco } from '../../core/models';
 
 @Component({
@@ -55,7 +56,7 @@ import { Banco } from '../../core/models';
             </mat-form-field>
 
             <button mat-flat-button class="save-btn" type="submit"
-                    [disabled]="bancoForm.invalid || saving">
+                    [disabled]="saving">
               <mat-spinner diameter="18" *ngIf="saving"></mat-spinner>
               <mat-icon *ngIf="!saving">add</mat-icon>
               <span>{{ saving ? 'Guardando...' : 'Agregar' }}</span>
@@ -136,7 +137,7 @@ import { Banco } from '../../core/models';
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let row">
-              <button mat-icon-button class="delete-btn"
+              <button mat-icon-button aria-label="Eliminar" class="delete-btn"
                       *ngIf="canCreate()"
                       [disabled]="eliminando === row.id"
                       (click)="eliminarBanco(row)"
@@ -153,14 +154,14 @@ import { Banco } from '../../core/models';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 900px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       margin-bottom: 24px;
     }
 
     .page-title { font-size: 26px; font-weight: 600; color: #1a2332; margin: 0 0 4px; }
-    .page-subtitle { font-size: 14px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 14px; color: var(--cb-text-muted); margin: 0; }
 
     .form-card {
       border-radius: 10px !important;
@@ -194,9 +195,9 @@ import { Banco } from '../../core/models';
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 13px;
@@ -220,7 +221,7 @@ import { Banco } from '../../core/models';
       flex-direction: column;
       align-items: center;
       padding: 60px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       gap: 12px;
     }
 
@@ -233,7 +234,7 @@ import { Banco } from '../../core/models';
     .mat-mdc-header-cell {
       font-size: 12px !important;
       font-weight: 600 !important;
-      color: #6b7a8d !important;
+      color: var(--cb-text-muted) !important;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
@@ -255,12 +256,12 @@ import { Banco } from '../../core/models';
       font-weight: 500;
     }
 
-    .activo { background: #dcfce7; color: #166534; }
-    .inactivo { background: #fee2e2; color: #991b1b; }
+    .activo { background: var(--cb-success-soft); color: var(--cb-success-text); }
+    .inactivo { background: var(--cb-danger-soft); color: var(--cb-danger-text); }
 
     .cuentas-btn {
-      border-color: #3d7ebf !important;
-      color: #3d7ebf !important;
+      border-color: var(--cb-accent) !important;
+      color: var(--cb-accent) !important;
       border-radius: 8px !important;
       height: 34px;
       font-size: 13px;
@@ -268,8 +269,8 @@ import { Banco } from '../../core/models';
     }
 
     .config-btn {
-      border-color: #6b7a8d !important;
-      color: #6b7a8d !important;
+      border-color: var(--cb-text-muted) !important;
+      color: var(--cb-text-muted) !important;
       border-radius: 8px !important;
       height: 34px;
       font-size: 13px;
@@ -277,11 +278,11 @@ import { Banco } from '../../core/models';
     }
 
     .delete-btn {
-      color: #dc2626 !important;
+      color: var(--cb-danger) !important;
     }
 
     .delete-btn:disabled {
-      color: #fca5a5 !important;
+      color: var(--cb-danger-line) !important;
     }
   `]
 })
@@ -295,12 +296,14 @@ export class BancosComponent implements OnInit {
     const base = ['nombre', 'codigo', 'activo', 'tsCreacion', 'cuentas', 'configExtracto'];
     return this.canCreate() ? [...base, 'acciones'] : base;
   }
+  @ViewChild(FormGroupDirective) private formDir?: FormGroupDirective;
   bancoForm: FormGroup;
 
   constructor(
     private api: ApiService,
     public auth: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private confirmar: ConfirmarService
   ) {
     this.bancoForm = this.fb.group({
       nombre: ['', [Validators.required, Validators.maxLength(150)]],
@@ -321,14 +324,15 @@ export class BancosComponent implements OnInit {
   }
 
   crearBanco(): void {
-    if (this.bancoForm.invalid) return;
+    if (this.bancoForm.invalid) { this.bancoForm.markAllAsTouched(); return; }
     this.saving = true;
     this.errorCrear = '';
     const { nombre, codigo } = this.bancoForm.value;
     this.api.crearBanco(nombre, codigo ?? '').subscribe({
       next: res => {
         this.bancos = [...this.bancos, res.data];
-        this.bancoForm.reset();
+        // resetForm también limpia el estado «enviado» y evita que el campo quede en rojo
+        if (this.formDir) { this.formDir.resetForm(); } else { this.bancoForm.reset(); }
         this.saving = false;
       },
       error: err => {
@@ -339,7 +343,15 @@ export class BancosComponent implements OnInit {
   }
 
   eliminarBanco(banco: Banco): void {
-    if (!confirm(`¿Eliminar el banco "${banco.nombre}"? Esta acción no se puede deshacer.`)) return;
+    this.confirmar.confirmar({
+      titulo: 'Eliminar banco',
+      mensaje: `¿Eliminar el banco "${banco.nombre}"? Esta acción no se puede deshacer.`,
+      accion: 'Eliminar',
+      peligro: true
+    }).subscribe(ok => { if (ok) this.borrarBanco(banco); });
+  }
+
+  private borrarBanco(banco: Banco): void {
     this.eliminando = banco.id;
     this.api.eliminarBanco(banco.id).subscribe({
       next: () => {
@@ -351,6 +363,6 @@ export class BancosComponent implements OnInit {
   }
 
   canCreate(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasPermiso('GESTIONAR_BANCOS');
   }
 }

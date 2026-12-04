@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormGroupDirective, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { AyudaComponent, AyudaDetalleDirective } from '../../shared/ayuda.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -13,12 +14,13 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmarService } from '../../shared/confirmar.service';
 import { GastoBancario, Cuenta } from '../../core/models';
 
 @Component({
   selector: 'app-gastos-bancarios',
   standalone: true,
-  imports: [
+  imports: [AyudaComponent, AyudaDetalleDirective, 
     CommonModule, RouterModule, ReactiveFormsModule,
     MatCardModule, MatIconModule, MatButtonModule, MatFormFieldModule, MatInputModule,
     MatProgressSpinnerModule, MatListModule, MatChipsModule, MatDividerModule
@@ -26,7 +28,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
   template: `
     <div class="page-container">
       <div class="page-header">
-        <button mat-icon-button class="back-btn" [routerLink]="backLink">
+        <button mat-icon-button aria-label="Volver" class="back-btn" [routerLink]="backLink">
           <mat-icon>arrow_back</mat-icon>
         </button>
         <div>
@@ -37,21 +39,10 @@ import { GastoBancario, Cuenta } from '../../core/models';
         </div>
       </div>
 
-      <!-- Explicación -->
-      <mat-card class="info-card">
-        <mat-card-content>
-          <div class="info-row">
-            <mat-icon class="info-icon">info_outline</mat-icon>
-            <p class="info-text">
-              Configura las descripciones de gastos bancarios que aparecen repetidamente
-              en el extracto (4x1000, comisiones, IVA sobre comisiones, etc.). Cuando
-              subas el extracto, todos los movimientos cuya descripción coincida serán
-              <strong>sumados en un único movimiento</strong>, que luego se concilia contra
-              la nota bancaria del auxiliar contable.
-            </p>
-          </div>
-        </mat-card-content>
-      </mat-card>
+      <app-ayuda>
+        Registre las descripciones de gastos bancarios que se repiten en el extracto (4x1000, comisiones, IVA).
+        <span ayudaDetalle>Al subir el extracto, los movimientos cuya descripción coincida se suman en <strong>un solo movimiento</strong>, que luego se concilia contra la nota bancaria del auxiliar contable.</span>
+      </app-ayuda>
 
       <!-- Formulario agregar (solo CONTADOR / ADMIN) -->
       <mat-card class="form-card" *ngIf="canEdit()">
@@ -74,7 +65,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
             </mat-form-field>
 
             <button mat-flat-button class="save-btn" type="submit"
-                    [disabled]="form.invalid || saving">
+                    [disabled]="saving">
               <mat-spinner diameter="18" *ngIf="saving"></mat-spinner>
               <mat-icon *ngIf="!saving">add</mat-icon>
               <span>{{ saving ? 'Guardando...' : 'Agregar' }}</span>
@@ -109,7 +100,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
                 <mat-icon class="chip-icon">label_outline</mat-icon>
                 {{ g.descripcion }}
               </span>
-              <button mat-icon-button class="delete-btn"
+              <button mat-icon-button aria-label="Eliminar" class="delete-btn"
                       *ngIf="canEdit()"
                       [disabled]="eliminando === g.id"
                       (click)="eliminar(g)"
@@ -139,7 +130,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 760px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;
@@ -148,9 +139,9 @@ import { GastoBancario, Cuenta } from '../../core/models';
       margin-bottom: 24px;
     }
 
-    .back-btn { color: #6b7a8d; }
+    .back-btn { color: var(--cb-text-muted); }
     .page-title { font-size: 24px; font-weight: 600; color: #1a2332; margin: 0 0 2px; }
-    .page-subtitle { font-size: 13px; color: #6b7a8d; margin: 0; }
+    .page-subtitle { font-size: 13px; color: var(--cb-text-muted); margin: 0; }
 
     .info-card, .form-card, .list-card, .summary-card {
       border-radius: 10px !important;
@@ -158,7 +149,7 @@ import { GastoBancario, Cuenta } from '../../core/models';
       margin-bottom: 20px;
     }
 
-    .info-card { background: #eff6ff !important; border: 1px solid #bfdbfe !important; }
+    .info-card { background: var(--cb-accent-faint) !important; border: 1px solid var(--cb-accent-line) !important; }
 
     .info-row {
       display: flex;
@@ -166,8 +157,8 @@ import { GastoBancario, Cuenta } from '../../core/models';
       align-items: flex-start;
     }
 
-    .info-icon { color: #3b82f6; margin-top: 2px; flex-shrink: 0; }
-    .info-text { margin: 0; font-size: 14px; color: #1e3a5f; line-height: 1.6; }
+    .info-icon { color: var(--cb-accent); margin-top: 2px; flex-shrink: 0; }
+    .info-text { margin: 0; font-size: 14px; color: var(--cb-accent-strong); line-height: 1.6; }
 
     mat-card-title { font-size: 15px !important; font-weight: 600 !important; color: #1a2332 !important; }
 
@@ -194,9 +185,9 @@ import { GastoBancario, Cuenta } from '../../core/models';
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #e53935;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
+      color: var(--cb-danger);
+      background: var(--cb-danger-faint);
+      border: 1px solid var(--cb-danger-line);
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 13px;
@@ -211,12 +202,12 @@ import { GastoBancario, Cuenta } from '../../core/models';
       align-items: center;
       gap: 8px;
       padding: 40px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       text-align: center;
     }
 
     .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; color: #b0bec5; }
-    .empty-state span { font-size: 13px; color: #94a3b8; }
+    .empty-state span { font-size: 13px; color: var(--cb-text-subtle); }
 
     .chips-container { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
 
@@ -240,22 +231,22 @@ import { GastoBancario, Cuenta } from '../../core/models';
       font-family: monospace;
     }
 
-    .chip-icon { font-size: 16px; width: 16px; height: 16px; color: #64748b; }
+    .chip-icon { font-size: 16px; width: 16px; height: 16px; color: var(--cb-text-muted); }
 
-    .delete-btn { color: #dc2626 !important; width: 32px; height: 32px; }
+    .delete-btn { color: var(--cb-danger) !important; width: 32px; height: 32px; }
 
-    .summary-card { background: #f0fdf4 !important; border: 1px solid #bbf7d0 !important; }
+    .summary-card { background: var(--cb-success-faint) !important; border: 1px solid var(--cb-success-line) !important; }
 
     .summary-row {
       display: flex;
       gap: 12px;
       align-items: flex-start;
       font-size: 14px;
-      color: #14532d;
+      color: var(--cb-success-text);
       line-height: 1.6;
     }
 
-    .summary-icon { color: #16a34a; flex-shrink: 0; margin-top: 2px; }
+    .summary-icon { color: var(--cb-success); flex-shrink: 0; margin-top: 2px; }
   `]
 })
 export class GastosBancariosComponent implements OnInit {
@@ -267,13 +258,15 @@ export class GastosBancariosComponent implements OnInit {
   errorAgregar = '';
   idCuenta = 0;
   backLink = '/bancos';
+  @ViewChild(FormGroupDirective) private formDir?: FormGroupDirective;
   form: FormGroup;
 
   constructor(
     private route: ActivatedRoute,
     private api: ApiService,
     public auth: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private confirmar: ConfirmarService
   ) {
     this.form = this.fb.group({
       descripcion: ['', [Validators.required, Validators.maxLength(300)]]
@@ -305,14 +298,14 @@ export class GastosBancariosComponent implements OnInit {
   }
 
   agregar(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.saving = true;
     this.errorAgregar = '';
     const { descripcion } = this.form.value;
     this.api.agregarGastoBancario(this.idCuenta, descripcion).subscribe({
       next: res => {
         this.gastos = [...this.gastos, res.data];
-        this.form.reset();
+        if (this.formDir) { this.formDir.resetForm(); } else { this.form.reset(); }
         this.saving = false;
       },
       error: err => {
@@ -323,7 +316,15 @@ export class GastosBancariosComponent implements OnInit {
   }
 
   eliminar(gasto: GastoBancario): void {
-    if (!confirm(`¿Eliminar la descripción "${gasto.descripcion}"?`)) return;
+    this.confirmar.confirmar({
+      titulo: 'Eliminar descripción',
+      mensaje: `¿Eliminar la descripción "${gasto.descripcion}"? Dejará de agruparse al subir extractos.`,
+      accion: 'Eliminar',
+      peligro: true
+    }).subscribe(ok => { if (ok) this.borrarGasto(gasto); });
+  }
+
+  private borrarGasto(gasto: GastoBancario): void {
     this.eliminando = gasto.id;
     this.api.eliminarGastoBancario(this.idCuenta, gasto.id).subscribe({
       next: () => {
@@ -335,6 +336,6 @@ export class GastosBancariosComponent implements OnInit {
   }
 
   canEdit(): boolean {
-    return this.auth.hasRole('CONTADOR', 'ADMIN');
+    return this.auth.hasPermiso('GESTIONAR_BANCOS');
   }
 }

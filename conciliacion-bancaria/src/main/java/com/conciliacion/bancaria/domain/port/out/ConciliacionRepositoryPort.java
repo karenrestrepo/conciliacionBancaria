@@ -11,12 +11,14 @@ public interface ConciliacionRepositoryPort {
 
     Optional<Conciliacion> buscarPorId(Long id);
 
-    Optional<Conciliacion> buscarPorPeriodo(String periodo);
+    /** La conciliación no anulada de ese período y cuenta, si existe. */
+    Optional<Conciliacion> buscarActivaPorPeriodoYCuenta(String periodo, Long idCuenta);
 
     List<Conciliacion> buscarPorUsuarioCreador(Long idUsuario);
 
     List<Conciliacion> buscarPorEmpresa(Long empresaId);
 
+    /** Las anuladas no cuentan: su período queda libre. */
     boolean existePorPeriodoYCuenta(String periodo, Long idCuenta);
 
     EstadoConciliacion obtenerEstado(Long id);

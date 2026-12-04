@@ -31,13 +31,16 @@ public class Conciliacion {
     private final BigDecimal saldoExtracto;
     private final BigDecimal saldoAuxiliar;
     private final BigDecimal diferenciaSaldo;
+    private final String motivoAnulacion;
+    private final Long idUsuarioAnulador;
+    private final LocalDateTime tsAnulacion;
     private final List<Movimiento> movimientosBancarios;
     private final List<Movimiento> movimientosContables;
     private final List<Sugerencia> sugerencias;
     private final List<PartidaConciliatoria> partidas;
 
     // ── Máquina de estados (TRD RT-04) ───────────────────────────────────────
-    // Única transición válida: BORRADOR → EN_REVISION → CERRADA
+    // BORRADOR → EN_REVISION → CERRADA, y cualquiera de las tres → ANULADA
 
     public Conciliacion pasarAEnRevision() {
         if (this.estado != EstadoConciliacion.BORRADOR) {
@@ -59,6 +62,30 @@ public class Conciliacion {
                 .withSaldoExtracto(saldoExtracto)
                 .withSaldoAuxiliar(saldoAuxiliar)
                 .withDiferenciaSaldo(diferencia);
+    }
+
+    /** Anula en cualquier estado. Los movimientos se conservan como historial. */
+    public Conciliacion anular(Long idUsuario, String motivo) {
+        if (this.estado == EstadoConciliacion.ANULADA) {
+            throw new InvalidStateTransitionException(this.estado, EstadoConciliacion.ANULADA);
+        }
+        if (motivo == null || motivo.isBlank()) {
+            throw new IllegalArgumentException("Indique el motivo de la anulación");
+        }
+        return this
+                .withEstado(EstadoConciliacion.ANULADA)
+                .withMotivoAnulacion(motivo.trim())
+                .withIdUsuarioAnulador(idUsuario)
+                .withTsAnulacion(LocalDateTime.now());
+    }
+
+    /** Una conciliación cerrada o anulada no admite cargas, cruces ni otras decisiones. */
+    public void exigirModificable() {
+        if (this.estado == EstadoConciliacion.CERRADA || this.estado == EstadoConciliacion.ANULADA) {
+            throw new IllegalStateException("La conciliación está "
+                    + (this.estado == EstadoConciliacion.CERRADA ? "cerrada" : "anulada")
+                    + " y no admite cambios");
+        }
     }
 
     public boolean esCerrada() {

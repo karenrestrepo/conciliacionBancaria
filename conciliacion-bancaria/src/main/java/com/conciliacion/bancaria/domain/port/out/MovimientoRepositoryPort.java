@@ -13,6 +13,9 @@ public interface MovimientoRepositoryPort {
 
     List<Movimiento> buscarContablesPorConciliacion(Long idConciliacion);
 
+    /** Todos los bancarios en cualquier estado — usado para no cargar dos veces el mismo extracto. */
+    List<Movimiento> buscarTodosBancariosPorConciliacion(Long idConciliacion);
+
     Movimiento actualizar(Movimiento movimiento, Long idConciliacion, String tipo);
 
     void resetEstadosBancarios(Long idConciliacion);
@@ -41,6 +44,9 @@ public interface MovimientoRepositoryPort {
 
     /** Suma de todos los movimientos AGRUPADO reales (excluye el sintético) para un tipo dado. */
     java.math.BigDecimal sumAgrupadosPorTipo(Long idConciliacion, String tipo);
+
+    /** Suma de los agrupados de gastos bancarios que ya se cruzaron (o están sugeridos para cruce). */
+    java.math.BigDecimal sumSinteticosCruzadosPorTipo(Long idConciliacion, String tipo);
 
     /**
      * Actualiza el monto del sintético "GASTOS BANCARIOS AGRUPADOS" PENDIENTE.

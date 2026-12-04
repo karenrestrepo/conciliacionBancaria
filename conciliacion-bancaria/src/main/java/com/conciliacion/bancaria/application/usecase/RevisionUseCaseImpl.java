@@ -3,6 +3,7 @@ package com.conciliacion.bancaria.application.usecase;
 import com.conciliacion.bancaria.domain.exception.RecursoNoEncontradoException;
 import com.conciliacion.bancaria.domain.model.Sugerencia;
 import com.conciliacion.bancaria.domain.port.in.RevisionUseCase;
+import com.conciliacion.bancaria.domain.port.out.ConciliacionRepositoryPort;
 import com.conciliacion.bancaria.domain.port.out.EventLogPort;
 import com.conciliacion.bancaria.domain.port.out.MovimientoRepositoryPort;
 import com.conciliacion.bancaria.domain.port.out.SugerenciaRepositoryPort;
@@ -22,6 +23,7 @@ public class RevisionUseCaseImpl implements RevisionUseCase {
     private final MovimientoRepositoryPort movimientoRepo;
     private final EventLogPort eventLog;
     private final MovimientoReversionService reversionService;
+    private final ConciliacionRepositoryPort conciliacionRepo;
 
     @Override
     @Transactional(readOnly = true)
@@ -36,6 +38,7 @@ public class RevisionUseCaseImpl implements RevisionUseCase {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "Sugerencia no encontrada: " + idSugerencia));
 
+        exigirModificable(sugerencia.getIdConciliacion());
         Sugerencia aceptada = sugerencia.aceptar();
         Sugerencia guardada = sugerenciaRepo.actualizar(aceptada);
 
@@ -72,6 +75,7 @@ public class RevisionUseCaseImpl implements RevisionUseCase {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "Sugerencia no encontrada: " + idSugerencia));
 
+        exigirModificable(sugerencia.getIdConciliacion());
         Sugerencia rechazada = sugerencia.rechazar();
         Sugerencia guardada = sugerenciaRepo.actualizar(rechazada);
 
@@ -85,5 +89,10 @@ public class RevisionUseCaseImpl implements RevisionUseCase {
 
         eventLog.actionReject(sugerencia.getIdConciliacion(), idSugerencia, idUsuario);
         return guardada;
+    }
+
+    private void exigirModificable(Long idConciliacion) {
+        conciliacionRepo.buscarPorId(idConciliacion)
+                .ifPresent(com.conciliacion.bancaria.domain.model.Conciliacion::exigirModificable);
     }
 }

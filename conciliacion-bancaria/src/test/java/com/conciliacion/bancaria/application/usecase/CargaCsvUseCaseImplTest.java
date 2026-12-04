@@ -13,10 +13,11 @@ import com.conciliacion.bancaria.domain.port.out.*;
 import com.conciliacion.bancaria.domain.service.ConciliationEngine;
 import com.conciliacion.bancaria.domain.service.CsvValidatorService;
 import com.conciliacion.bancaria.domain.service.MovimientoReversionService;
-import com.conciliacion.bancaria.domain.service.SiesaXlsParserService;
 import com.conciliacion.bancaria.shared.EstadoConciliacion;
 import com.conciliacion.bancaria.shared.EstadoMovimiento;
 import com.conciliacion.bancaria.shared.EstadoSugerencia;
+import com.conciliacion.bancaria.domain.exception.CsvValidationException;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.mock.web.MockMultipartFile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -48,6 +49,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * Solo mockea los puertos (interfaces) — mockear clases concretas
@@ -80,7 +83,6 @@ class CargaCsvUseCaseImplTest {
                 new MovimientoReversionService(movimientoRepo, partidaRepo);
         useCase = new CargaCsvUseCaseImpl(
                 new CsvValidatorService(),
-                new SiesaXlsParserService(),
                 bankStatementParserPort,
                 configuracionExtractoCodec,
                 new ConciliationEngine(),
@@ -92,6 +94,158 @@ class CargaCsvUseCaseImplTest {
         // "self" (necesarias para que @Async no se auto-invoque sin pasar por el proxy
         // en producción) sigan funcionando en el test.
         useCase.self = useCase;
+    }
+
+    @Test
+    @DisplayName("el CSV estándar de respaldo rechaza otros tipos de archivo sin tocar los movimientos")
+    void respaldoSoloCsv() {
+        MultipartFile archivo = new MockMultipartFile("archivo", "auxiliar.xlsx", null, new byte[]{1});
+
+        assertThatThrownBy(() -> useCase.cargarLibroAuxiliar(CONCILIACION_ID, archivo))
+                .isInstanceOf(CsvValidationException.class)
+                .hasMessageContaining("sin configurar");
+        verifyNoInteractions(movimientoRepo);
+    }
+
+    private Conciliacion conciliacionEn(EstadoConciliacion estado) {
+        return Conciliacion.builder().id(CONCILIACION_ID).periodo("2026-06").estado(estado).build();
+    }
+
+    private void existeConciliacionEn(EstadoConciliacion estado) {
+        when(conciliacionRepo.buscarPorId(CONCILIACION_ID)).thenReturn(Optional.of(conciliacionEn(estado)));
+    }
+
+    @Nested
+    @DisplayName("paso automático a revisión")
+    class PasoAutomaticoARevision {
+
+        private void hayMovimientos(boolean bancarios, boolean contables) {
+            when(movimientoRepo.buscarTodosBancariosPorConciliacion(CONCILIACION_ID))
+                    .thenReturn(bancarios ? List.of(bancario(20L)) : List.of());
+            if (bancarios) {
+                when(movimientoRepo.buscarTodosContablesPorConciliacion(CONCILIACION_ID))
+                        .thenReturn(contables ? List.of(contable(10L, LocalDate.of(2026, 6, 1), "100", "DEBITO",
+                                "c", EstadoMovimiento.PENDIENTE)) : List.of());
+            }
+        }
+
+        private void terminaElMotorDelAuxiliar() {
+            useCase.ejecutarMotorIncrementalAsync("job", CONCILIACION_ID, List.of(
+                    contable(10L, LocalDate.of(2026, 6, 1), "100", "DEBITO", "c", EstadoMovimiento.PENDIENTE)));
+        }
+
+        @Test
+        @DisplayName("al terminar el auxiliar, con extracto ya cargado, queda en revisión")
+        void auxiliarDespuesDelExtracto() {
+            existeConciliacionEn(EstadoConciliacion.BORRADOR);
+            hayMovimientos(true, true);
+
+            terminaElMotorDelAuxiliar();
+
+            verify(conciliacionRepo).guardar(argThat(c -> c.getEstado() == EstadoConciliacion.EN_REVISION));
+            verify(jobRepo).completar("job");
+        }
+
+        @Test
+        @DisplayName("al terminar el extracto, con auxiliar ya cargado, queda en revisión")
+        void extractoDespuesDelAuxiliar() {
+            existeConciliacionEn(EstadoConciliacion.BORRADOR);
+            hayMovimientos(true, true);
+
+            useCase.ejecutarMotorAsync("job", CONCILIACION_ID);
+
+            verify(conciliacionRepo).guardar(argThat(c -> c.getEstado() == EstadoConciliacion.EN_REVISION));
+        }
+
+        @Test
+        @DisplayName("con un solo archivo sigue en borrador")
+        void soloUnArchivo() {
+            existeConciliacionEn(EstadoConciliacion.BORRADOR);
+            hayMovimientos(false, true);
+
+            terminaElMotorDelAuxiliar();
+
+            verify(conciliacionRepo, never()).guardar(any());
+        }
+
+        @Test
+        @DisplayName("una anulada no vuelve a revisión aunque termine un motor pendiente")
+        void anuladaNoRevive() {
+            existeConciliacionEn(EstadoConciliacion.ANULADA);
+
+            terminaElMotorDelAuxiliar();
+
+            verify(conciliacionRepo, never()).guardar(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("reemplazo del extracto y estados que no admiten cambios")
+    class ReemplazoDelExtracto {
+
+        private final List<Movimiento> archivo = List.of(bancario(null));
+
+        @Test
+        @DisplayName("con movimientos ya conciliados no se reemplaza (antes quedaban duplicados)")
+        void conConciliadosSeRechaza() {
+            existeConciliacionEn(EstadoConciliacion.EN_REVISION);
+            when(movimientoRepo.buscarTodosBancariosPorConciliacion(CONCILIACION_ID))
+                    .thenReturn(List.of(bancario(20L).marcarConciliado()));
+
+            assertThatThrownBy(() -> useCase.confirmarExtractoLeido(CONCILIACION_ID, archivo))
+                    .isInstanceOf(CsvValidationException.class)
+                    .hasMessageContaining("anule la conciliación");
+            verify(movimientoRepo, never()).guardarBancarios(anyList(), anyLong());
+            verify(movimientoRepo, never()).eliminarBancariosNoConciliadosPorConciliacion(anyLong());
+        }
+
+        @Test
+        @DisplayName("con una partida ya resuelta tampoco se reemplaza")
+        void conPartidaResueltaSeRechaza() {
+            existeConciliacionEn(EstadoConciliacion.EN_REVISION);
+            when(partidaRepo.buscarPorConciliacion(CONCILIACION_ID)).thenReturn(List.of(
+                    PartidaConciliatoria.builder().id(1L).estado("JUSTIFICADA").build()));
+
+            assertThatThrownBy(() -> useCase.confirmarExtractoLeido(CONCILIACION_ID, archivo))
+                    .isInstanceOf(CsvValidationException.class);
+        }
+
+        @Test
+        @DisplayName("sin decisiones previas se reemplaza, borrando primero lo que referencia movimientos")
+        void sinDecisionesSeReemplaza() {
+            existeConciliacionEn(EstadoConciliacion.BORRADOR);
+            when(jobRepo.crearJob(CONCILIACION_ID)).thenReturn("job");
+
+            useCase.confirmarExtractoLeido(CONCILIACION_ID, archivo);
+
+            var orden = org.mockito.Mockito.inOrder(sugerenciaRepo, partidaRepo, movimientoRepo);
+            orden.verify(sugerenciaRepo).eliminarPendientesPorConciliacion(CONCILIACION_ID);
+            orden.verify(partidaRepo).eliminarPendientesPorConciliacion(CONCILIACION_ID);
+            orden.verify(movimientoRepo).eliminarBancariosNoConciliadosPorConciliacion(CONCILIACION_ID);
+            orden.verify(movimientoRepo).guardarBancarios(anyList(), eq(CONCILIACION_ID));
+        }
+
+        @Test
+        @DisplayName("una conciliación anulada no recibe archivos")
+        void anuladaNoRecibeArchivos() {
+            existeConciliacionEn(EstadoConciliacion.ANULADA);
+
+            assertThatThrownBy(() -> useCase.confirmarExtractoLeido(CONCILIACION_ID, archivo))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> useCase.cargarAuxiliarLeido(CONCILIACION_ID, archivo))
+                    .isInstanceOf(IllegalStateException.class);
+            verifyNoInteractions(movimientoRepo);
+        }
+
+        @Test
+        @DisplayName("una conciliación cerrada no se reprocesa")
+        void cerradaNoSeReprocesa() {
+            existeConciliacionEn(EstadoConciliacion.CERRADA);
+
+            assertThatThrownBy(() -> useCase.reprocesarMotor(CONCILIACION_ID))
+                    .isInstanceOf(IllegalStateException.class);
+            verifyNoInteractions(movimientoRepo);
+        }
     }
 
     private Movimiento contable(Long id, LocalDate fecha, String monto, String tipo,
@@ -106,7 +260,7 @@ class CargaCsvUseCaseImplTest {
                                                EstadoMovimiento estado) {
         return Movimiento.builder()
                 .id(id).fecha(LocalDate.of(2026, 6, 1)).monto(new BigDecimal(monto)).tipo(tipo)
-                .descripcion("Nota SIESA").estado(estado).numeroComprobante(numeroComprobante)
+                .descripcion("Nota contable").estado(estado).numeroComprobante(numeroComprobante)
                 .build();
     }
 

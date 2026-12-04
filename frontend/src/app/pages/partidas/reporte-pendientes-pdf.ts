@@ -3,8 +3,8 @@ import { autoTable } from 'jspdf-autotable';
 import { Conciliacion, Partida } from '../../core/models';
 import { filasParaPdf, nombreArchivoReporte, tituloReporte } from './reporte-pendientes.util';
 
-/** #5b21b6 -- morado primario usado en el resto de la app (ver partida-card, botones). */
-const COLOR_ENCABEZADO_TABLA: [number, number, number] = [91, 33, 182];
+/** #2f6aa3 -- azul de acento de la app (--cb-accent). */
+const COLOR_ENCABEZADO_TABLA: [number, number, number] = [47, 106, 163];
 
 /**
  * Genera el PDF del reporte de pendientes y dispara la descarga en el navegador

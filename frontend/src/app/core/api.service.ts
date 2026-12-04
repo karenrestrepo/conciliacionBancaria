@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
-import { ApiResponse, Banco, Cuenta, TipoCuenta, Conciliacion, Sugerencia, JobStatus, ResumenCargaAuxiliar, MetricasResumen, ConfiguracionExtracto, ConfiguracionExtractoDetalle, PruebaConfiguracionResultado, GastoBancario, MovimientoAgrupado, UsuarioResponse, UsuarioCreateRequest, UsuarioUpdateRequest, Permiso, RolUsuario } from './models';
+import { ApiResponse, Banco, Cuenta, TipoCuenta, Conciliacion, Sugerencia, JobStatus, ResumenCargaAuxiliar, MetricasResumen, ConfiguracionExtracto, ConfiguracionExtractoDetalle, PruebaConfiguracionResultado, GastoBancario, MovimientoAgrupado, UsuarioResponse, UsuarioCreateRequest, UsuarioUpdateRequest, Permiso, RolUsuario, LecturaExtracto, ResultadoLectura, ResultadoAuxiliar, PropuestaAgente, RespuestaAgente, SolicitudAgente, AdjuntoAgente, ResultadoArchivoChat, EstadoTelegram, CodigoTelegram
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -23,6 +24,67 @@ export class ApiService {
   crearConciliacion(periodo: string, idCuenta: number): Observable<ApiResponse<Conciliacion>> {
     return this.http.post<ApiResponse<Conciliacion>>(
       `${this.API}/conciliaciones`, { periodo, idCuenta }, { headers: this.headers() });
+  }
+
+  // Asistente
+  enviarMensajeAgente(solicitud: SolicitudAgente): Observable<ApiResponse<RespuestaAgente>> {
+    return this.http.post<ApiResponse<RespuestaAgente>>(
+      `${this.API}/agente/mensajes`, solicitud, { headers: this.headers() });
+  }
+
+  listarPropuestasAgente(idConciliacion: number): Observable<ApiResponse<PropuestaAgente[]>> {
+    return this.http.get<ApiResponse<PropuestaAgente[]>>(
+      `${this.API}/agente/conciliaciones/${idConciliacion}/propuestas`, { headers: this.headers() });
+  }
+
+  decidirPropuestaAgente(id: number, decision: 'confirmar' | 'rechazar', version: number): Observable<ApiResponse<PropuestaAgente>> {
+    return this.http.post<ApiResponse<PropuestaAgente>>(
+      `${this.API}/agente/propuestas/${id}/${decision}`, { version }, { headers: this.headers() });
+  }
+
+  cargarArchivoChat(idConciliacion: number, tipo: 'EXTRACTO' | 'AUXILIAR', archivo: File):
+      Observable<ApiResponse<ResultadoArchivoChat>> {
+    const datos = new FormData();
+    datos.append('tipo', tipo);
+    datos.append('archivo', archivo);
+    // Sin Content-Type: el navegador pone el de formulario con su separador.
+    return this.http.post<ApiResponse<ResultadoArchivoChat>>(
+      `${this.API}/agente/conciliaciones/${idConciliacion}/archivos`, datos,
+      { headers: this.headers().delete('Content-Type') });
+  }
+
+  confirmarArchivoChat(token: string): Observable<ApiResponse<ResultadoArchivoChat>> {
+    return this.http.post<ApiResponse<ResultadoArchivoChat>>(
+      `${this.API}/agente/archivos/${token}/confirmar`, {}, { headers: this.headers() });
+  }
+
+  descartarArchivoChat(token: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(
+      `${this.API}/agente/archivos/${token}/descartar`, {}, { headers: this.headers() });
+  }
+
+  descargarPdfPendientes(adjunto: AdjuntoAgente): Observable<Blob> {
+    const filtros = adjunto.filtros;
+    let params = new HttpParams().set('incluirAnteriores', String(filtros.incluirAnteriores));
+    if (filtros.origen) params = params.set('origen', filtros.origen);
+    if (filtros.tipoMovimiento) params = params.set('tipoMovimiento', filtros.tipoMovimiento);
+    return this.http.get(`${this.API}/agente/conciliaciones/${adjunto.idConciliacion}/pendientes.pdf`,
+      { headers: this.headers(), params, responseType: 'blob' });
+  }
+
+  estadoTelegram(): Observable<ApiResponse<EstadoTelegram>> {
+    return this.http.get<ApiResponse<EstadoTelegram>>(
+      `${this.API}/agente/telegram`, { headers: this.headers() });
+  }
+
+  codigoTelegram(): Observable<ApiResponse<CodigoTelegram>> {
+    return this.http.post<ApiResponse<CodigoTelegram>>(
+      `${this.API}/agente/telegram/codigo`, {}, { headers: this.headers() });
+  }
+
+  desvincularTelegram(): Observable<ApiResponse<EstadoTelegram>> {
+    return this.http.delete<ApiResponse<EstadoTelegram>>(
+      `${this.API}/agente/telegram`, { headers: this.headers() });
   }
 
   // Bancos
@@ -81,11 +143,46 @@ export class ApiService {
       `${this.API}/conciliaciones/${id}/extracto`, form, { headers: new HttpHeaders({ Authorization: `Bearer ${this.auth.getToken()}` }) });
   }
 
+  /** La IA lee el PDF; si el backend puede verificarlo, lo guarda y lanza el motor. */
+  procesarExtractoIa(id: number, archivo: File): Observable<ApiResponse<ResultadoLectura>> {
+    const form = new FormData();
+    form.append('archivo', archivo);
+    return this.http.post<ApiResponse<ResultadoLectura>>(
+      `${this.API}/conciliaciones/${id}/extracto-ia/procesar`, form, { headers: this.headers() });
+  }
+
+  /** Guarda una lectura aprobada por el usuario y devuelve el id del job del motor. */
+  confirmarExtractoIa(id: number, lectura: LecturaExtracto, aceptaSinCuadre: boolean): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(
+      `${this.API}/conciliaciones/${id}/extracto-ia/confirmar?aceptaSinCuadre=${aceptaSinCuadre}`,
+      lectura, { headers: this.headers() });
+  }
+
   cargarAuxiliar(id: number, archivo: File): Observable<ApiResponse<ResumenCargaAuxiliar>> {
     const form = new FormData();
     form.append('archivo', archivo);
     return this.http.post<ApiResponse<ResumenCargaAuxiliar>>(
       `${this.API}/conciliaciones/${id}/auxiliar`, form, { headers: new HttpHeaders({ Authorization: `Bearer ${this.auth.getToken()}` }) });
+  }
+
+  /** La IA interpreta el auxiliar; si el backend puede verificarlo, lo carga. */
+  procesarAuxiliarIa(id: number, archivo: File): Observable<ApiResponse<ResultadoAuxiliar>> {
+    const form = new FormData();
+    form.append('archivo', archivo);
+    return this.http.post<ApiResponse<ResultadoAuxiliar>>(
+      `${this.API}/conciliaciones/${id}/auxiliar-ia/procesar`, form,
+      { headers: new HttpHeaders({ Authorization: `Bearer ${this.auth.getToken()}` }) });
+  }
+
+  /** Carga un auxiliar que el usuario aprobó, sin volver a usar la IA. */
+  confirmarAuxiliarIa(id: number, archivo: File, mapeo: unknown, lectura: unknown): Observable<ApiResponse<ResumenCargaAuxiliar>> {
+    const form = new FormData();
+    form.append('archivo', archivo);
+    if (mapeo) form.append('mapeo', JSON.stringify(mapeo));
+    if (lectura) form.append('lectura', JSON.stringify(lectura));
+    return this.http.post<ApiResponse<ResumenCargaAuxiliar>>(
+      `${this.API}/conciliaciones/${id}/auxiliar-ia/confirmar`, form,
+      { headers: new HttpHeaders({ Authorization: `Bearer ${this.auth.getToken()}` }) });
   }
 
   jobStatus(jobId: string): Observable<ApiResponse<JobStatus>> {
@@ -111,6 +208,11 @@ export class ApiService {
   cerrarConciliacion(id: number): Observable<ApiResponse<Conciliacion>> {
     return this.http.post<ApiResponse<Conciliacion>>(
       `${this.API}/conciliaciones/${id}/cerrar`, {}, { headers: this.headers() });
+  }
+
+  anularConciliacion(id: number, motivo: string): Observable<ApiResponse<Conciliacion>> {
+    return this.http.post<ApiResponse<Conciliacion>>(
+      `${this.API}/conciliaciones/${id}/anular`, { motivo }, { headers: this.headers() });
   }
 
   listarPartidas(id: number): Observable<ApiResponse<any[]>> {

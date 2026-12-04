@@ -49,7 +49,7 @@ export const DEFAULT_INCLUIR_HISTORICAS = false;
     .grupo-checkboxes { display: flex; flex-direction: column; gap: 10px; }
     .grupo-divider { margin: 2px 0 4px; }
     .seccion-divider { margin: 18px 0 14px; }
-    .generar-btn { background: #5b21b6 !important; color: #fff !important; border-radius: 8px !important; }
+    .generar-btn { background: var(--cb-accent) !important; color: #fff !important; border-radius: 8px !important; }
   `],
 })
 export class ReportePendientesDialogComponent {

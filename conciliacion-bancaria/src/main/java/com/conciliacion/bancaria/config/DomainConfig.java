@@ -7,8 +7,12 @@ import com.conciliacion.bancaria.domain.port.out.PartidaRepositoryPort;
 import com.conciliacion.bancaria.domain.service.ClosureService;
 import com.conciliacion.bancaria.domain.service.ConciliationEngine;
 import com.conciliacion.bancaria.domain.service.CsvValidatorService;
+import com.conciliacion.bancaria.domain.service.InterpreteAuxiliar;
+import com.conciliacion.bancaria.domain.service.VerificadorIdentidadExtracto;
+import com.conciliacion.bancaria.domain.service.InterpreteExtracto;
+import com.conciliacion.bancaria.domain.service.MuestraTabla;
 import com.conciliacion.bancaria.domain.service.MovimientoReversionService;
-import com.conciliacion.bancaria.domain.service.SiesaXlsParserService;
+import com.conciliacion.bancaria.domain.service.RevisorLecturaExtracto;
 import com.conciliacion.bancaria.domain.service.parser.AnchoFijoBankStatementParser;
 import com.conciliacion.bancaria.domain.service.parser.BankStatementParserDispatcher;
 import com.conciliacion.bancaria.domain.service.parser.DelimitadoBankStatementParser;
@@ -32,11 +36,6 @@ public class DomainConfig {
     @Bean
     public CsvValidatorService csvValidatorService() {
         return new CsvValidatorService();
-    }
-
-    @Bean
-    public SiesaXlsParserService siesaXlsParserService() {
-        return new SiesaXlsParserService();
     }
 
     // ── Motor genérico de extractos bancarios (BankStatementParserPort) ────
@@ -99,6 +98,32 @@ public class DomainConfig {
             DelimitadoBankStatementParser delimitadoParser, AnchoFijoBankStatementParser anchoFijoParser,
             ExcelBankStatementParser excelParser) {
         return new BankStatementParserDispatcher(delimitadoParser, anchoFijoParser, excelParser);
+    }
+
+    @Bean
+    public RevisorLecturaExtracto revisorLecturaExtracto() {
+        return new RevisorLecturaExtracto();
+    }
+
+    @Bean
+    public VerificadorIdentidadExtracto verificadorIdentidadExtracto() {
+        return new VerificadorIdentidadExtracto();
+    }
+
+    @Bean
+    public MuestraTabla muestraTabla() {
+        return new MuestraTabla();
+    }
+
+    @Bean
+    public InterpreteAuxiliar interpreteAuxiliar() {
+        return new InterpreteAuxiliar();
+    }
+
+    @Bean
+    public InterpreteExtracto interpreteExtracto(InterpreteAuxiliar interpreteAuxiliar,
+                                                 RevisorLecturaExtracto revisorLecturaExtracto) {
+        return new InterpreteExtracto(interpreteAuxiliar, revisorLecturaExtracto);
     }
 
     @Bean

@@ -23,13 +23,13 @@ import { MetricasResumen } from '../../core/models';
     <div class="page-container">
       <div class="page-header">
         <div>
-          <h1 class="page-title">Dashboard</h1>
+          <h1 class="page-title">Inicio</h1>
           <p class="page-subtitle">Resumen general del módulo de conciliación bancaria</p>
         </div>
         <button mat-flat-button routerLink="/nueva-conciliacion"
                 *ngIf="canCreate()" class="action-btn">
           <mat-icon>add</mat-icon>
-          Nueva Conciliación
+          Nueva conciliación
         </button>
       </div>
 
@@ -86,12 +86,17 @@ import { MetricasResumen } from '../../core/models';
               <mat-card-title>Estado de Conciliaciones</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-              <div class="chart-wrapper">
+              <div class="chart-wrapper" *ngIf="metricas.totalConciliaciones > 0">
                 <canvas baseChart
                   [data]="estadoChartData"
                   [options]="doughnutOptions"
                   type="doughnut">
                 </canvas>
+              </div>
+              <div class="chart-vacio" *ngIf="metricas.totalConciliaciones === 0">
+                <mat-icon>inbox</mat-icon>
+                <p>Aún no hay conciliaciones.</p>
+                <a routerLink="/conciliaciones">Ir a Conciliaciones</a>
               </div>
             </mat-card-content>
           </mat-card>
@@ -101,12 +106,17 @@ import { MetricasResumen } from '../../core/models';
               <mat-card-title>Sugerencias del Motor</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-              <div class="chart-wrapper">
+              <div class="chart-wrapper" *ngIf="metricas.totalSugerencias > 0">
                 <canvas baseChart
                   [data]="sugerenciasChartData"
                   [options]="barOptions"
                   type="bar">
                 </canvas>
+              </div>
+              <div class="chart-vacio" *ngIf="metricas.totalSugerencias === 0">
+                <mat-icon>lightbulb</mat-icon>
+                <p>Aún no hay sugerencias. Suba un extracto y un auxiliar en una conciliación para que el motor las genere.</p>
+                <a routerLink="/conciliaciones">Ir a Conciliaciones</a>
               </div>
             </mat-card-content>
           </mat-card>
@@ -130,7 +140,7 @@ import { MetricasResumen } from '../../core/models';
               <mat-divider></mat-divider>
               <div class="stat-row">
                 <span class="stat-label">Diferencia Promedio</span>
-                <span class="stat-value">{{ metricas.diferenciaPromedio | currency:'COP':'symbol':'1.0-0' }}</span>
+                <span class="stat-value">{{ metricas.diferenciaPromedio | currency:'COP':'symbol':'1.2-2' }}</span>
               </div>
             </mat-card-content>
           </mat-card>
@@ -166,7 +176,7 @@ import { MetricasResumen } from '../../core/models';
     </div>
   `,
   styles: [`
-    .page-container { padding: 32px; max-width: 1200px; }
+    .page-container { padding: 32px; }
 
     .page-header {
       display: flex;
@@ -184,7 +194,7 @@ import { MetricasResumen } from '../../core/models';
 
     .page-subtitle {
       font-size: 14px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin: 0;
     }
 
@@ -230,10 +240,10 @@ import { MetricasResumen } from '../../core/models';
     }
 
     .kpi-icon-wrap mat-icon { color: #fff; font-size: 22px; }
-    .blue { background: #3d7ebf; }
-    .amber { background: #f59e0b; }
-    .orange { background: #f97316; }
-    .green { background: #22c55e; }
+    .blue { background: var(--cb-accent); }
+    .amber { background: var(--cb-text-subtle); }
+    .orange { background: var(--cb-warning); }
+    .green { background: var(--cb-success); }
 
     .kpi-value {
       display: block;
@@ -246,7 +256,7 @@ import { MetricasResumen } from '../../core/models';
     .kpi-label {
       display: block;
       font-size: 12px;
-      color: #6b7a8d;
+      color: var(--cb-text-muted);
       margin-top: 4px;
     }
 
@@ -288,11 +298,18 @@ import { MetricasResumen } from '../../core/models';
       padding: 14px 0;
     }
 
-    .stat-label { font-size: 14px; color: #6b7a8d; }
+    .stat-label { font-size: 14px; color: var(--cb-text-muted); }
     .stat-value { font-size: 16px; font-weight: 600; color: #1a2332; }
-    .green-text { color: #22c55e !important; }
-    .red-text { color: #e53935 !important; }
-    .amber-text { color: #f59e0b !important; }
+    .green-text { color: var(--cb-success) !important; }
+    .red-text { color: var(--cb-danger) !important; }
+    .amber-text { color: var(--cb-warning) !important; }
+
+    .chart-vacio {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; min-height: 220px; text-align: center; color: var(--cb-text-muted); font-size: 14px;
+    }
+    .chart-vacio mat-icon { font-size: 32px; width: 32px; height: 32px; color: var(--cb-text-subtle); }
+    .chart-vacio a { color: var(--cb-accent); }
 
     mat-card-title { font-size: 15px !important; font-weight: 600 !important; color: #1a2332 !important; }
   `]
@@ -305,7 +322,7 @@ export class DashboardComponent implements OnInit {
     labels: ['Borrador', 'En Revisión', 'Cerradas'],
     datasets: [{
       data: [0, 0, 0],
-      backgroundColor: ['#f59e0b', '#f97316', '#22c55e'],
+      backgroundColor: ['#8a97a8', '#a8691a', '#2e7d52'], // Chart.js (canvas) no admite var()
       borderWidth: 0
     }]
   };
@@ -315,7 +332,7 @@ export class DashboardComponent implements OnInit {
     datasets: [{
       label: 'Sugerencias',
       data: [0, 0, 0],
-      backgroundColor: ['#22c55e', '#e53935', '#f59e0b'],
+      backgroundColor: ['#2e7d52', '#b3372f', '#a8691a'], // Chart.js (canvas) no admite var()
       borderRadius: 6,
       borderSkipped: false
     }]
@@ -355,6 +372,6 @@ export class DashboardComponent implements OnInit {
   }
 
   canCreate(): boolean {
-    return this.auth.hasRole('CONTADOR', 'AUXILIAR', 'ADMIN');
+    return this.auth.hasPermiso('CREAR_CONCILIACION');
   }
 }

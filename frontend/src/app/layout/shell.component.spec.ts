@@ -11,7 +11,7 @@ describe('ShellComponent', () => {
   let authSpy: jasmine.SpyObj<AuthService>;
 
   beforeEach(async () => {
-    authSpy = jasmine.createSpyObj('AuthService', ['getEmail', 'getRol', 'hasRole', 'isAdmin', 'logout']);
+    authSpy = jasmine.createSpyObj('AuthService', ['getEmail', 'getRol', 'hasPermiso', 'isAdmin', 'logout', 'refrescarPermisos']);
     authSpy.getEmail.and.returnValue('usuario@empresa.com');
     authSpy.getRol.and.returnValue('CONTADOR');
     authSpy.isAdmin.and.returnValue(false);
@@ -44,12 +44,12 @@ describe('ShellComponent', () => {
 
   describe('canCreate()', () => {
     it('retorna true cuando el usuario puede crear conciliaciones', () => {
-      authSpy.hasRole.and.returnValue(true);
+      authSpy.hasPermiso.and.returnValue(true);
       expect(component.canCreate()).toBeTrue();
     });
 
     it('retorna false cuando el usuario no puede crear conciliaciones', () => {
-      authSpy.hasRole.and.returnValue(false);
+      authSpy.hasPermiso.and.returnValue(false);
       expect(component.canCreate()).toBeFalse();
     });
   });

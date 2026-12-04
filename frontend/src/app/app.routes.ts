@@ -41,6 +41,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/partidas/partidas.component').then(m => m.PartidasComponent)
       },
       {
+        path: 'asistente',
+        loadComponent: () => import('./pages/asistente/asistente.component').then(m => m.AsistenteComponent)
+      },
+      {
         path: 'bancos',
         loadComponent: () => import('./pages/bancos/bancos.component').then(m => m.BancosComponent)
       },

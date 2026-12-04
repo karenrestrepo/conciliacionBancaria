@@ -108,7 +108,7 @@ export interface Conciliacion {
   tipoCuenta: string | null;
   idBanco: number | null;
   nombreBanco: string | null;
-  estado: 'BORRADOR' | 'EN_REVISION' | 'CERRADA';
+  estado: 'BORRADOR' | 'EN_REVISION' | 'CERRADA' | 'ANULADA';
   idUsuarioCreador: number;
   idUsuarioAprobador: number | null;
   tsCreacion: string;
@@ -117,6 +117,10 @@ export interface Conciliacion {
   saldoAuxiliar: number | null;
   diferenciaSaldo: number | null;
   auxiliarConjunto: boolean | null;
+  motivoAnulacion?: string | null;
+  tsAnulacion?: string | null;
+  extractoCargado?: boolean;
+  auxiliarCargado?: boolean;
 }
 
 export interface Sugerencia {
@@ -333,4 +337,121 @@ export interface MetricasResumen {
   sugerenciasRechazadas: number;
   sugerenciasPendientes: number;
   diferenciaPromedio: number;
+}
+
+// Lectura de extractos PDF con IA
+export interface MovimientoLeido {
+  fecha: string;
+  descripcion: string;
+  monto: number;
+  tipo: string;
+}
+
+export interface LecturaExtracto {
+  tipoProducto: 'CUENTA' | 'TARJETA_CREDITO';
+  ultimosDigitosTarjeta: string | null;
+  nombreBanco?: string | null;
+  numeroCuenta?: string | null;
+  saldoAnterior: number | null;
+  saldoFinal: number | null;
+  totalCreditos: number | null;
+  totalDebitos: number | null;
+  movimientos: MovimientoLeido[];
+}
+
+export interface RevisionLectura {
+  lectura: LecturaExtracto;
+  sumaCreditos: number | null;
+  sumaDebitos: number | null;
+  saldoCalculado: number | null;
+  diferencia: number | null;
+  estadoCuadre: 'CUADRA' | 'NO_CUADRA' | 'NO_VERIFICABLE';
+  errores: string[];
+  advertencias: string[];
+}
+
+export interface ResultadoLectura {
+  estado: 'CARGADO' | 'REQUIERE_CONFIRMACION' | 'RECHAZADO';
+  mensaje: string;
+  revision: RevisionLectura;
+  jobId: string | null;
+}
+
+export interface RevisionAuxiliar {
+  /** Columnas identificadas por la IA (solo archivos en tabla); se devuelve al confirmar. */
+  mapeo: unknown;
+  /** Tal como se guardan: el débito contable llega como CREDITO. */
+  movimientos: MovimientoLeido[];
+  sumaDebitos: number | null;
+  sumaCreditos: number | null;
+  totalDebitosArchivo: number | null;
+  totalCreditosArchivo: number | null;
+  saldoInicial: number | null;
+  saldoFinal: number | null;
+  estadoCuadre: 'CUADRA' | 'NO_CUADRA' | 'NO_VERIFICABLE';
+  errores: string[];
+  advertencias: string[];
+}
+
+export interface ResultadoAuxiliar {
+  estado: 'CARGADO' | 'REQUIERE_CONFIRMACION' | 'RECHAZADO';
+  mensaje: string;
+  revision: RevisionAuxiliar;
+  /** Solo en documentos (PDF, foto, texto): se devuelve al confirmar para no leerlos otra vez. */
+  lectura: unknown;
+  resumen: ResumenCargaAuxiliar | null;
+}
+
+export interface PropuestaAgente {
+  id: number;
+  /** Vacío en una conciliación por crear, hasta que se confirma. */
+  idConciliacion: number | null;
+  tipo: 'CRUZAR' | 'GASTO_BANCARIO' | 'PROXIMO_MES' | 'CREAR_CONCILIACION';
+  periodoDestino?: string | null;
+  explicacion?: string;
+  resumen: string;
+  diferencia?: number | null;
+  estado: 'PENDIENTE' | 'APLICADA' | 'RECHAZADA' | 'OBSOLETA';
+  version: number;
+}
+
+export interface EstadoTelegram {
+  disponible: boolean;
+  vinculado: boolean;
+}
+
+export interface CodigoTelegram {
+  codigo: string;
+  enlace: string;
+  minutos: number;
+}
+
+export interface AdjuntoAgente {
+  tipo: 'PDF_PENDIENTES';
+  idConciliacion: number;
+  nombre: string;
+  filtros: { origen: string | null; tipoMovimiento: string | null; incluirAnteriores: boolean };
+}
+
+export interface ResultadoArchivoChat {
+  estado: 'CARGADO' | 'REQUIERE_CONFIRMACION' | 'RECHAZADO';
+  texto: string;
+  /** Solo cuando requiere confirmación. */
+  token: string | null;
+}
+
+export interface RespuestaAgente {
+  texto: string;
+  error: boolean;
+  repetido: boolean;
+  propuestas: PropuestaAgente[];
+  herramientas: string[];
+  adjuntos?: AdjuntoAgente[];
+}
+
+export interface SolicitudAgente {
+  idMensaje: string;
+  mensaje: string;
+  idConciliacion: number | null;
+  historial: { rol: 'usuario' | 'asistente'; texto: string }[];
 }

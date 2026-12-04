@@ -134,6 +134,24 @@ describe('PartidasComponent', () => {
     });
   });
 
+  describe('gasto bancario', () => {
+    it('muestra el agrupado actualizado sin salir de la pantalla', () => {
+      component.idConciliacion = 1;
+      component.partidas = [{ id: 1, estado: 'PENDIENTE' }];
+      apiSpy.cruzarPartidas.and.returnValue(of({
+        success: true, message: '', timestamp: '', data: [{ id: 1, estado: 'JUSTIFICADA' }]
+      }));
+      apiSpy.listarPartidas.and.returnValue(of({
+        success: true, message: '', timestamp: '',
+        data: [{ id: 1, estado: 'JUSTIFICADA' }, { id: 9, estado: 'PENDIENTE', montoMovimiento: 8500 }] as any
+      }));
+
+      component.cruzarComoGasto({ id: 1 });
+
+      expect(component.partidasVisibles().map(p => p.id)).toEqual([9]);
+    });
+  });
+
   describe('reporte de pendientes', () => {
     const filtrosTodos: FiltrosReportePendientes = {
       debito: true, credito: true, bancario: true, contable: true, incluirHistoricas: false,

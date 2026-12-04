@@ -64,29 +64,31 @@ class ConciliacionIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         // Crear usuario contador de prueba (idempotente)
-        if (!usuarioRepo.existsByEmail("contador@test.com")) {
-            usuarioRepo.save(UsuarioEntity.builder()
-                    .nombre("Contador Test")
-                    .email("contador@test.com")
-                    .passwordHash(passwordEncoder.encode("Test1234!"))
-                    .rol(Rol.CONTADOR)
-                    .activo(true)
-                    .build());
-        }
+        crearUsuario("Contador Test", "contador@test.com", Rol.CONTADOR);
 
         // Crear usuario finanzas de prueba (idempotente)
-        if (!usuarioRepo.existsByEmail("finanzas@test.com")) {
-            usuarioRepo.save(UsuarioEntity.builder()
-                    .nombre("Finanzas Test")
-                    .email("finanzas@test.com")
-                    .passwordHash(passwordEncoder.encode("Test1234!"))
-                    .rol(Rol.FINANZAS)
-                    .activo(true)
-                    .build());
-        }
+        crearUsuario("Finanzas Test", "finanzas@test.com", Rol.FINANZAS);
 
         tokenContador = obtenerToken("contador@test.com", "Test1234!");
         tokenFinanzas = obtenerToken("finanzas@test.com", "Test1234!");
+    }
+
+    /** Crea el usuario con los permisos por defecto de su rol, como lo hace la aplicación. */
+    private void crearUsuario(String nombre, String email, Rol rol) {
+        // Idempotente: si el usuario ya existe de una corrida anterior, se le completan los permisos.
+        UsuarioEntity u = usuarioRepo.findByEmail(email).orElseGet(() -> UsuarioEntity.builder()
+                .nombre(nombre).email(email)
+                .passwordHash(passwordEncoder.encode("Test1234!"))
+                .rol(rol).activo(true).build());
+        if (u.getPermisos() == null) u.setPermisos(new java.util.ArrayList<>());
+        final UsuarioEntity usuario = u;
+        com.conciliacion.bancaria.shared.Permiso.defaultsParaRol(rol).forEach(p -> {
+            boolean ya = usuario.getPermisos().stream().anyMatch(x -> x.getPermiso() == p);
+            if (!ya) usuario.getPermisos().add(
+                    com.conciliacion.bancaria.adapter.out.persistence.entity.UsuarioPermisoEntity
+                            .builder().permiso(p).usuario(usuario).build());
+        });
+        usuarioRepo.save(usuario);
     }
 
     private String obtenerToken(String email, String password) throws Exception {

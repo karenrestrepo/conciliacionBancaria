@@ -23,7 +23,7 @@ public class BancoController {
     private final BancoUseCase bancoUseCase;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('AUXILIAR','CONTADOR','FINANZAS','ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_VER_CONCILIACIONES','PERM_GESTIONAR_BANCOS','PERM_GESTIONAR_EXTRACTOS')")
     public ResponseEntity<ApiResponse<List<BancoResponse>>> listar() {
         List<BancoResponse> lista = bancoUseCase.listarActivos(empresaIdActual()).stream()
                 .map(this::toResponse)
@@ -32,7 +32,7 @@ public class BancoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<BancoResponse>> crear(
             @Valid @RequestBody BancoRequest request) {
         Banco banco = bancoUseCase.crear(request.getNombre(), request.getCodigo(), empresaIdActual());
@@ -41,7 +41,7 @@ public class BancoController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CONTADOR','ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_GESTIONAR_BANCOS')")
     public ResponseEntity<ApiResponse<Void>> eliminar(@PathVariable Long id) {
         bancoUseCase.desactivar(id);
         return ResponseEntity.ok(ApiResponse.ok("Banco eliminado", null));

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import {
@@ -80,7 +80,25 @@ export class AuthService {
   }
 
   hasPermiso(permiso: Permiso): boolean {
-    return this.getPermisos().includes(permiso);
+    return this.isAdmin() || this.getPermisos().includes(permiso);
+  }
+
+  hasAnyPermiso(...permisos: Permiso[]): boolean {
+    return permisos.some(p => this.hasPermiso(p));
+  }
+
+  /** Vuelve a leer rol y permisos vigentes: si el administrador los cambió, se aplican sin volver a entrar. */
+  refrescarPermisos(): void {
+    this.http.get<ApiResponse<{ rol: string; permisos: Permiso[] }>>(`${this.API}/sesion/permisos`,
+      { headers: new HttpHeaders({ Authorization: `Bearer ${this.getToken()}` }) }).subscribe({
+      next: res => {
+        if (res.success && res.data) {
+          localStorage.setItem(this.ROL_KEY, res.data.rol);
+          localStorage.setItem(this.PERMISOS_KEY, JSON.stringify(res.data.permisos ?? []));
+        }
+      },
+      error: err => { if (err?.status === 401) this.logout(); }
+    });
   }
 
   isAdmin(): boolean { return this.getRol() === 'ADMIN'; }

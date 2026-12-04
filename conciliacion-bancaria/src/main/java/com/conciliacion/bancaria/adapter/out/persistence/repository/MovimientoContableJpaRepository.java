@@ -31,6 +31,6 @@ public interface MovimientoContableJpaRepository
     @Query("UPDATE MovimientoContableEntity m SET m.estadoConciliacion = :estado WHERE m.id = :id")
     void actualizarEstado(@Param("id") Long id, @Param("estado") EstadoMovimiento estado);
 
-    @Query("SELECT COUNT(m) FROM MovimientoContableEntity m JOIN ConciliacionEntity c ON c.id = m.idConciliacion WHERE c.empresaId = :empresaId")
+    @Query("SELECT COUNT(m) FROM MovimientoContableEntity m JOIN ConciliacionEntity c ON c.id = m.idConciliacion WHERE (c.empresaId = :empresaId OR (c.empresaId IS NULL AND :empresaId IS NULL)) AND c.estado <> com.conciliacion.bancaria.shared.EstadoConciliacion.ANULADA")
     long countByEmpresaId(@Param("empresaId") Long empresaId);
 }
